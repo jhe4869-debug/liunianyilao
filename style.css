@@ -317,7 +317,8 @@ body.suiying-active .mes[is_user="true"] {
     overflow: visible !important;
     height: auto !important;
     min-height: 158px !important;
-    padding: 24px 28px 56px 28px !important;
+    max-height: none !important;
+    padding: 22px 28px 46px 28px !important;
     margin: 18px auto 28px auto !important;
     background-color: var(--sy-paper-sub) !important;
     border-left: 3px solid var(--sy-accent) !important;
@@ -356,11 +357,16 @@ body.suiying-active .mes[is_user="true"]::after {
     z-index: 0;
 }
 body.suiying-active .mes[is_user="true"] .mes_block {
+    display: block !important;
+    float: none !important;
     position: static !important;
     padding: 0 !important;
+    margin: 0 !important;
     width: 100% !important;
     height: auto !important;
+    max-height: none !important;
     overflow: visible !important;
+    text-align: left !important;
 }
 
 body.suiying-active .mes .mes_block {
@@ -374,6 +380,12 @@ body.suiying-active .mes .mesAvatarWrapper {
     display: block !important;
     visibility: visible !important;
     opacity: 1 !important;
+}
+body.suiying-active .mes:not([is_user="true"]) .mesAvatarWrapper {
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
 }
 
 /* 方形完整头像略左移，留出右侧空间；左上「唯此间江湖年少」× 右下「偏爱」轻交、「纵横天下」落出框外 */
@@ -445,17 +457,25 @@ body.suiying-active .mes:not([is_user="true"]) .avatar::after {
     filter: invert(0.94) hue-rotate(180deg) opacity(0.92);
 }
 
-body.suiying-active .mes[is_user="true"] .avatar {
+body.suiying-active .mes[is_user="true"] .mesAvatarWrapper {
     position: absolute !important;
     top: 22px !important;
     left: 28px !important;
     width: 48px !important;
     height: 48px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: 3 !important;
+}
+body.suiying-active .mes[is_user="true"] .avatar {
+    position: static !important;
+    width: 48px !important;
+    height: 48px !important;
+    margin: 0 !important;
+    padding: 0 !important;
     border: none !important;
     box-shadow: none !important;
     background: transparent !important;
-    padding: 0 !important;
-    z-index: 3 !important;
 }
 body.suiying-active .mes[is_user="true"] .avatar img {
     width: 100% !important;
@@ -470,13 +490,18 @@ body.suiying-active .mes:not([is_user="true"]) .ch_name { display: contents !imp
 body.suiying-active .mes:not([is_user="true"]) .name_text {
     display: none !important;
 }
-body.suiying-active .mes[is_user="true"] .ch_name {
+body.suiying-active .mes[is_user="true"] .ch_name,
+body.suiying-active.bubblechat .mes[is_user="true"] .ch_name {
     display: flex !important;
+    flex-direction: row !important;
     align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
     min-height: 48px !important;
     padding-left: 62px !important;
-    margin: 0 0 14px 0 !important;
+    margin: 0 0 12px 0 !important;
     position: static !important;
+    text-align: left !important;
 }
 body.suiying-active .mes[is_user="true"] .name_text {
     position: static !important;
@@ -489,16 +514,24 @@ body.suiying-active .mes[is_user="true"] .name_text {
     line-height: 1.4 !important;
     color: var(--sy-accent) !important;
 }
-body.suiying-active .mes[is_user="true"] .mes_text {
+body.suiying-active .mes[is_user="true"] .mes_text,
+body.suiying-active.bubblechat .mes[is_user="true"] .mes_text {
     position: relative !important;
+    top: auto !important;
+    bottom: auto !important;
+    transform: none !important;
     z-index: 2 !important;
     display: block !important;
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
     border-top: 1px dashed var(--sy-frame-line) !important;
-    padding: 16px 0 0 0 !important;
+    padding: 14px 0 0 0 !important;
     margin: 0 !important;
+    text-align: justify !important;
+}
+body.suiying-active .mes[is_user="true"] .mes_text p:first-child {
+    margin-top: 0 !important;
 }
 body.suiying-active .mes[is_user="true"] .mes_buttons {
     position: absolute !important;
@@ -1848,6 +1881,19 @@ body.suiying-active .drawer-content .sysHR {
     opacity: 0.65 !important;
 }
 
+/* 全局悬浮提示框（Tippy）同步三套皮肤，告别暗夜刺眼灰块 */
+body.suiying-active .tippy-box {
+    background: var(--sy-paper-bg) !important;
+    color: var(--sy-ink-main) !important;
+    border: 1px solid var(--sy-frame-line) !important;
+    border-radius: 0 !important;
+    box-shadow: 0 6px 18px var(--sy-frame-shadow) !important;
+    font-family: var(--sy-font-song) !important;
+}
+body.suiying-active .tippy-arrow {
+    color: var(--sy-paper-bg) !important;
+}
+
 /* ---------- 11. 主页面策马动态画卷（17号风雪单骑策马）+ 点击展开「最近游玩」 ---------- */
 
 body.suiying-active.suiying-is-home #chat {
@@ -2122,7 +2168,8 @@ body.suiying-active #qr--bar .qr--button:hover {
     body.suiying-active .mes[is_user="true"] { min-height: 136px !important; padding: 18px 16px 48px 16px !important; margin: 12px auto 20px auto !important; }
     body.suiying-active .mes .mes_block { padding: 0 14px !important; }
     body.suiying-active .mes[is_user="true"] .mes_block { padding: 0 !important; }
-    body.suiying-active .mes[is_user="true"] .avatar { top: 16px !important; left: 16px !important; width: 42px !important; height: 42px !important; }
+    body.suiying-active .mes[is_user="true"] .mesAvatarWrapper { top: 16px !important; left: 16px !important; width: 42px !important; height: 42px !important; }
+    body.suiying-active .mes[is_user="true"] .avatar { width: 42px !important; height: 42px !important; }
     body.suiying-active .mes[is_user="true"] .ch_name { min-height: 42px !important; padding-left: 54px !important; }
     body.suiying-active .mes:not([is_user="true"]) .avatar { width: 148px !important; height: 148px !important; top: 20px !important; right: 44px !important; }
     body.suiying-active .mes:not([is_user="true"]) .avatar::before { top: -36px; left: -50px; width: 88px; height: 192px; }
