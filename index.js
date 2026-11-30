@@ -1,0 +1,898 @@
+/**
+ * 碎影江湖 · SillyTavern 画卷主题与沉浸插件主入口
+ * 架构参考：SillyTavern-MoonlitEchoesTheme (GitHub 一键安装与自动更新)
+ * 逻辑：全部角色卡与主页面全局古风画卷美化；仅进入《碎影江湖》时显示「百晓阁」天下舆图书卷
+ */
+
+import { WeatherEngine, detectWeatherFromText, WEATHER_LABELS } from './src/weather.js';
+import { openBaixiaoge } from './src/hall.js';
+import { initDynamicAssets } from './src/assets.js';
+
+const MODULE_NAME = 'suiying_jianghu_theme';
+const CONFIG_VERSION = 4;
+const SKINS = ['night', 'ivory', 'jade'];
+const SKIN_LABELS = { night: '墨刃残梅', ivory: '素宣刃影', jade: '青玉烟雨' };
+const SKIN_SEALS = { night: '杀', ivory: '侠', jade: '隐' };
+const CALLIGRAPHIES = ['shaonian', 'pianai', 'aihen-red', 'aihen-ink', 'suiying'];
+const WEATHER_ORDER = ['auto', 'rain', 'snow', 'sand', 'leaves', 'petals', 'mist', 'off'];
+const PLUGIN_BASE_URL = new URL('./', import.meta.url).href;
+
+const DEFAULT_SETTINGS = {
+    configVersion: CONFIG_VERSION,
+    enabled: true,
+    onlyForSuiying: false,
+    overrideNativeCss: true,
+    customBgEnabled: true,
+    skin: 'night',
+    calligraphy: 'shaonian',
+    weatherMode: 'auto',
+    weatherDensity: 1,
+    statusbarEnabled: true,
+    bgmEnabled: true,
+    hallEnabled: true,
+};
+
+const weatherEngine = new WeatherEngine();
+
+let settings = { ...DEFAULT_SETTINGS };
+let floatBarEl = null;
+
+function getContext() {
+    if (typeof SillyTavern !== 'undefined' && typeof SillyTavern.getContext === 'function') {
+        return SillyTavern.getContext();
+    }
+    return null;
+}
+
+function loadSettings() {
+    const context = getContext();
+    if (!context?.extensionSettings) return;
+    if (!context.extensionSettings[MODULE_NAME]) {
+        context.extensionSettings[MODULE_NAME] = { ...DEFAULT_SETTINGS };
+    }
+    const saved = context.extensionSettings[MODULE_NAME];
+    settings = Object.assign({}, DEFAULT_SETTINGS, saved);
+
+    if (!saved.configVersion || saved.configVersion < CONFIG_VERSION) {
+        settings.onlyForSuiying = false;
+        if (!saved.configVersion || saved.configVersion < 3) {
+            settings.calligraphy = 'shaonian';
+        }
+        settings.configVersion = CONFIG_VERSION;
+        context.extensionSettings[MODULE_NAME] = settings;
+        if (typeof context.saveSettingsDebounced === 'function') {
+            context.saveSettingsDebounced();
+        }
+    } else {
+        context.extensionSettings[MODULE_NAME] = settings;
+    }
+}
+
+function saveSettings() {
+    const context = getContext();
+    if (!context?.extensionSettings) return;
+    context.extensionSettings[MODULE_NAME] = settings;
+    if (typeof context.saveSettingsDebounced === 'function') {
+        context.saveSettingsDebounced();
+    }
+}
+
+function isSuiyingCharacter() {
+    const context = getContext();
+    if (!context) return false;
+    const charObj = context.characters?.[context.characterId];
+    const charName = charObj?.name || context.name2 || '';
+    const worldName = charObj?.data?.extensions?.world || '';
+    return charName.includes('碎影江湖') || worldName.includes('碎影江湖');
+}
+
+function isHomePage() {
+    const context = getContext();
+    const hasWelcome = Boolean(document.querySelector('#chat .welcomePanel, #chat .recentChats'));
+    const noActiveChar = !context || (context.characterId === undefined && !context.groupId);
+    return hasWelcome || noActiveChar;
+}
+
+function shouldActivate() {
+    if (!settings.enabled) return false;
+    if (!settings.onlyForSuiying) return true;
+    return isSuiyingCharacter();
+}
+
+const SKIN_ROOT_VARS = {
+    night: {
+        '--SmartThemeBodyColor': '#ddd5cb',
+        '--SmartThemeEmColor': '#b8aba0',
+        '--SmartThemeUnderlineColor': '#9e3236',
+        '--SmartThemeQuoteColor': '#d69393',
+        '--SmartThemeBlurTintColor': 'rgba(15, 14, 17, 0.90)',
+        '--SmartThemeChatTintColor': 'transparent',
+        '--SmartThemeUserMesBlurTintColor': '#1b191b',
+        '--SmartThemeBotMesBlurTintColor': '#141315',
+        '--SmartThemeShadowColor': 'rgba(0, 0, 0, 0.65)',
+        '--SmartThemeBorderColor': '#362e2c',
+        '--black30a': 'rgba(12, 11, 13, 0.45)',
+        '--black50a': 'rgba(12, 11, 13, 0.65)',
+        '--black70a': 'rgba(12, 11, 13, 0.82)',
+        '--white20a': 'rgba(221, 213, 203, 0.08)',
+        '--white30a': 'rgba(221, 213, 203, 0.14)',
+        '--white50a': 'rgba(221, 213, 203, 0.24)',
+        '--grey70': '#a0968e',
+        '--grey50': '#847b74',
+        '--grey30': '#564f4b',
+        '--grey10': '#262223',
+    },
+    ivory: {
+        '--SmartThemeBodyColor': '#221d1b',
+        '--SmartThemeEmColor': '#655b55',
+        '--SmartThemeUnderlineColor': '#8c2b2d',
+        '--SmartThemeQuoteColor': '#7c2323',
+        '--SmartThemeBlurTintColor': 'rgba(244, 242, 236, 0.92)',
+        '--SmartThemeChatTintColor': 'transparent',
+        '--SmartThemeUserMesBlurTintColor': '#ece8df',
+        '--SmartThemeBotMesBlurTintColor': '#f4f2ec',
+        '--SmartThemeShadowColor': 'rgba(78, 58, 44, 0.20)',
+        '--SmartThemeBorderColor': '#d6cfc4',
+        '--black30a': 'rgba(34, 29, 27, 0.06)',
+        '--black50a': 'rgba(34, 29, 27, 0.12)',
+        '--black70a': 'rgba(34, 29, 27, 0.20)',
+        '--white20a': 'rgba(255, 255, 255, 0.35)',
+        '--white30a': 'rgba(255, 255, 255, 0.50)',
+        '--white50a': 'rgba(255, 255, 255, 0.68)',
+        '--grey70': '#655b55',
+        '--grey50': '#8a7f77',
+        '--grey30': '#b8afa4',
+        '--grey10': '#e8e3d9',
+    },
+    jade: {
+        '--SmartThemeBodyColor': '#232b25',
+        '--SmartThemeEmColor': '#536458',
+        '--SmartThemeUnderlineColor': '#4c6f59',
+        '--SmartThemeQuoteColor': '#7c3535',
+        '--SmartThemeBlurTintColor': 'rgba(230, 236, 231, 0.92)',
+        '--SmartThemeChatTintColor': 'transparent',
+        '--SmartThemeUserMesBlurTintColor': '#dce5de',
+        '--SmartThemeBotMesBlurTintColor': '#e6ece7',
+        '--SmartThemeShadowColor': 'rgba(44, 68, 52, 0.16)',
+        '--SmartThemeBorderColor': '#bfd0c3',
+        '--black30a': 'rgba(35, 43, 37, 0.06)',
+        '--black50a': 'rgba(35, 43, 37, 0.12)',
+        '--black70a': 'rgba(35, 43, 37, 0.20)',
+        '--white20a': 'rgba(244, 248, 245, 0.35)',
+        '--white30a': 'rgba(244, 248, 245, 0.50)',
+        '--white50a': 'rgba(244, 248, 245, 0.68)',
+        '--grey70': '#536458',
+        '--grey50': '#6f8274',
+        '--grey30': '#9eb3a4',
+        '--grey10': '#d7e2da',
+    },
+};
+
+const origRootVars = new Map();
+let isApplyingRootVars = false;
+let isolationObserversBound = false;
+
+function applyRootThemeVars(skin) {
+    if (!shouldActivate() || !settings.overrideNativeCss) return;
+    const vars = SKIN_ROOT_VARS[skin] || SKIN_ROOT_VARS.night;
+    const rootStyle = document.documentElement.style;
+    isApplyingRootVars = true;
+    try {
+        Object.entries(vars).forEach(([k, v]) => {
+            if (!origRootVars.has(k)) {
+                origRootVars.set(k, {
+                    value: rootStyle.getPropertyValue(k),
+                    priority: rootStyle.getPropertyPriority(k),
+                });
+            }
+            if (rootStyle.getPropertyValue(k).trim() !== v) {
+                rootStyle.setProperty(k, v, 'important');
+            }
+        });
+    } finally {
+        isApplyingRootVars = false;
+    }
+}
+
+function restoreRootThemeVars() {
+    if (origRootVars.size === 0) return;
+    const rootStyle = document.documentElement.style;
+    isApplyingRootVars = true;
+    try {
+        origRootVars.forEach(({ value, priority }, k) => {
+            if (value) {
+                rootStyle.setProperty(k, value, priority);
+            } else {
+                rootStyle.removeProperty(k);
+            }
+        });
+        origRootVars.clear();
+    } finally {
+        isApplyingRootVars = false;
+    }
+}
+
+function syncNativeCssOverride(active) {
+    const shouldSuppress = Boolean(active && settings.overrideNativeCss);
+    const customStyle = document.getElementById('custom-style');
+    if (customStyle && customStyle.disabled !== shouldSuppress) {
+        customStyle.disabled = shouldSuppress;
+    }
+
+    if (shouldSuppress) {
+        const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
+        const ownLink = links.find(l => l.href && l.href.startsWith(PLUGIN_BASE_URL) && l.href.includes('style.css'));
+        if (ownLink && document.head && document.head.lastElementChild !== ownLink) {
+            document.head.appendChild(ownLink);
+        }
+    }
+}
+
+function ensureThemeIsolationObservers() {
+    if (isolationObserversBound) return;
+    isolationObserversBound = true;
+
+    // 防止酒馆切换内置主题或刷新样式时把 <html> 内联变量覆写回旧美化
+    let rootFixPending = false;
+    const rootObs = new MutationObserver(() => {
+        if (isApplyingRootVars || rootFixPending || !shouldActivate() || !settings.overrideNativeCss) return;
+        rootFixPending = true;
+        requestAnimationFrame(() => {
+            rootFixPending = false;
+            applyRootThemeVars(settings.skin);
+        });
+    });
+    rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+
+    // 防止酒馆重新启用 #custom-style 或在后面插入新样式覆盖本插件
+    let headFixPending = false;
+    if (document.head) {
+        const headObs = new MutationObserver(() => {
+            if (headFixPending || !shouldActivate() || !settings.overrideNativeCss) return;
+            headFixPending = true;
+            requestAnimationFrame(() => {
+                headFixPending = false;
+                syncNativeCssOverride(true);
+            });
+        });
+        headObs.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+    }
+}
+
+function syncInputPlaceholder(active) {
+    const ta = document.getElementById('send_textarea');
+    if (!ta) return;
+    if (active) {
+        if (ta.dataset.syOrigPlaceholder === undefined) {
+            ta.dataset.syOrigPlaceholder = ta.getAttribute('placeholder') || '';
+        }
+        ta.setAttribute('placeholder', '天地风尘三尺剑');
+    } else if (ta.dataset.syOrigPlaceholder !== undefined) {
+        ta.setAttribute('placeholder', ta.dataset.syOrigPlaceholder);
+    }
+}
+
+/**
+ * 全三套皮肤统一协调抽屉内第三方插件硬编码的白底胶囊、渐变条与杂色块
+ */
+function syncNightDrawerInlineFix() {
+    if (!shouldActivate()) return;
+    const isNight = settings.skin === 'night';
+    const panels = document.querySelectorAll(
+        '#left-nav-panel, #Backgrounds, #WorldInfo, #rm_extensions_block, #PersonaManagement, #user-settings-block, #sys-settings-drawer, #advanced-formatting-drawer, dialog.popup, .popup'
+    );
+    panels.forEach(panel => {
+        panel.querySelectorAll('div, li, header, section, summary, details').forEach(el => {
+            if (
+                el.classList.contains('bg_example') ||
+                el.classList.contains('avatar') ||
+                el.tagName === 'IMG' ||
+                /color|swatch/i.test(el.className || '')
+            ) return;
+            if (el.closest('.completion_prompt_manager_prompt') && !el.classList.contains('completion_prompt_manager_prompt')) {
+                if (el.style.background || el.style.backgroundColor) {
+                    el.style.setProperty('background', 'transparent', 'important');
+                    el.style.setProperty('background-color', 'transparent', 'important');
+                }
+                return;
+            }
+            const cs = window.getComputedStyle(el);
+            const bgImg = cs.backgroundImage || '';
+            const bg = cs.backgroundColor || '';
+            const hasGradient = bgImg.includes('gradient');
+            const m = bg.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/i);
+            const lum = m ? (0.299 * Number(m[1]) + 0.587 * Number(m[2]) + 0.114 * Number(m[3])) : 0;
+            const alpha = m ? (m[4] !== undefined ? Number(m[4]) : 1) : 0;
+
+            const isAlienWhitePill = alpha > 0.45 && (isNight ? lum > 150 : lum > 244);
+            if (isAlienWhitePill || hasGradient) {
+                el.dataset.syStrippedBg = '1';
+                el.style.setProperty('background', 'var(--sy-drawer-card)', 'important');
+                el.style.setProperty('background-color', 'var(--sy-drawer-card)', 'important');
+                el.style.setProperty('background-image', 'none', 'important');
+                el.style.setProperty('border-radius', '0px', 'important');
+                el.style.setProperty('border-color', 'var(--sy-frame-line)', 'important');
+                el.style.setProperty('box-shadow', 'none', 'important');
+            }
+        });
+    });
+}
+
+function restoreDrawerInlineFix() {
+    document.querySelectorAll('[data-sy-stripped-bg="1"]').forEach(el => {
+        el.style.removeProperty('background');
+        el.style.removeProperty('background-color');
+        el.style.removeProperty('background-image');
+        el.style.removeProperty('border-radius');
+        el.style.removeProperty('border-color');
+        el.style.removeProperty('box-shadow');
+        delete el.dataset.syStrippedBg;
+    });
+}
+
+/**
+ * 主页面策马交互舞台（初始只呈现 17 号纵马图，点击后启动策马动效并展开最近游玩）
+ */
+function syncHomeStage(active) {
+    const chatEl = document.getElementById('chat');
+    const onHome = Boolean(active && isHomePage());
+    document.body.classList.toggle('suiying-is-home', onHome);
+
+    let stage = document.getElementById('suiying-home-stage');
+    if (!onHome || !chatEl) {
+        if (stage) stage.remove();
+        document.body.classList.remove('suiying-home-revealed');
+        return;
+    }
+
+    if (!stage) {
+        stage = document.createElement('div');
+        stage.id = 'suiying-home-stage';
+        stage.innerHTML = `
+            <div class="sy-home-hero" role="button" tabindex="0">
+                <div class="sy-home-hero-bg"></div>
+                <div class="sy-home-hero-mist"></div>
+            </div>
+        `;
+
+        const hero = stage.querySelector('.sy-home-hero');
+        const toggleReveal = () => {
+            const revealed = !document.body.classList.contains('suiying-home-revealed');
+            document.body.classList.toggle('suiying-home-revealed', revealed);
+            stage.classList.toggle('is-riding', revealed);
+        };
+
+        hero.addEventListener('click', toggleReveal);
+        hero.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleReveal();
+            }
+        });
+
+        chatEl.insertBefore(stage, chatEl.firstChild);
+    }
+}
+
+const SEAL_TO_SKIN = { '杀': 'night', '侠': 'ivory', '隐': 'jade' };
+
+const IFRAME_PALETTES = {
+    night: {
+        paper: '#161517',
+        sub: '#1e1c1f',
+        headerBg: '#271c1e',
+        headerText: '#efe7dd',
+        ink: '#ddd5cb',
+        inkSub: '#a69c93',
+        border: '#3b312f',
+        accent: '#a8363a',
+        accentSoft: 'rgba(168, 54, 58, 0.22)',
+    },
+    ivory: {
+        paper: '#f4f2ec',
+        sub: '#ebe6dc',
+        headerBg: '#ddd4c4',
+        headerText: '#221d1b',
+        ink: '#221d1b',
+        inkSub: '#655b55',
+        border: '#cfc6b8',
+        accent: '#8c2b2d',
+        accentSoft: 'rgba(140, 43, 45, 0.12)',
+    },
+    jade: {
+        paper: '#e6ece7',
+        sub: '#dce5de',
+        headerBg: '#56705d',
+        headerText: '#f3f7f4',
+        ink: '#232b25',
+        inkSub: '#536458',
+        border: '#b8cbbd',
+        accent: '#4c6f59',
+        accentSoft: 'rgba(76, 111, 89, 0.14)',
+    },
+};
+
+function parseRgba(colorStr) {
+    if (!colorStr) return null;
+    const m = colorStr.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/i);
+    if (!m) return null;
+    const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
+    const a = m[4] !== undefined ? Number(m[4]) : 1;
+    if (a < 0.25) return null;
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+    const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+    return { r, g, b, a, lum, sat };
+}
+
+function classifyIframeElements(doc) {
+    const win = doc.defaultView || window;
+    doc.querySelectorAll('div, header, section, main, article, footer, nav, button').forEach(el => {
+        if (el.dataset.syRole) return;
+        const cs = win.getComputedStyle(el);
+        const bg = parseRgba(cs.backgroundColor);
+        const hasGrad = (cs.backgroundImage || '').includes('gradient');
+        if (!bg && !hasGrad) return;
+
+        const rect = el.getBoundingClientRect();
+        const txt = (el.textContent || '').trim();
+        const cls = `${el.className || ''} ${el.id || ''}`.toLowerCase();
+        const isTopHeader = rect.top < 42 && el.offsetHeight >= 26 && el.offsetHeight <= 96;
+        const looksLikeHeader = isTopHeader || /head|header|title-bar|banner|top-bar/.test(cls);
+
+        if (el.tagName === 'BUTTON' || (txt.length === 1 && SEAL_TO_SKIN[txt])) {
+            el.dataset.syRole = 'btn';
+        } else if (looksLikeHeader && (hasGrad || (bg && bg.lum < 175))) {
+            el.dataset.syRole = 'header';
+        } else if (bg && bg.lum >= 155) {
+            el.dataset.syRole = el.parentElement === doc.body ? 'paper' : 'sub';
+        } else if (hasGrad && !looksLikeHeader) {
+            el.dataset.syRole = 'sub';
+        } else {
+            el.dataset.syRole = 'paper';
+        }
+    });
+}
+
+function bindNativeSealSync(iframe, doc) {
+    if (doc.documentElement.dataset.sySealHooked === '1') return;
+    doc.documentElement.dataset.sySealHooked = '1';
+
+    doc.addEventListener('click', (e) => {
+        const btn = e.target?.closest?.('button, [role="button"], .theme-btn, .seal-btn, div, span');
+        if (!btn) return;
+        const beforeTxt = (btn.textContent || '').trim();
+        if (!SEAL_TO_SKIN[beforeTxt]) return;
+
+        // 原卡自带按钮只有「隐/杀」两态，这里强制按三套皮肤轮换：杀(墨刃残梅) -> 侠(素宣刃影) -> 隐(青玉烟雨)
+        const idx = SKINS.indexOf(settings.skin);
+        const nextSkin = SKINS[(idx + 1) % SKINS.length];
+        setTimeout(() => {
+            applySkin(nextSkin, true);
+        }, 35);
+    }, true);
+}
+
+function applyThemeToIframe(iframe, skin) {
+    iframe.setAttribute('data-sy-skin', skin);
+    iframe.classList.remove('sy-iframe-filter-sync');
+    const p = IFRAME_PALETTES[skin] || IFRAME_PALETTES.night;
+    try {
+        const doc = iframe.contentDocument;
+        if (!doc || !doc.head || !doc.body) return;
+
+        classifyIframeElements(doc);
+        bindNativeSealSync(iframe, doc);
+
+        // 同步状态栏内「杀/侠/隐」印章字样
+        doc.querySelectorAll('button, [role="button"], div, span').forEach(el => {
+            if (el.children.length === 0) {
+                const t = (el.textContent || '').trim();
+                if (SEAL_TO_SKIN[t]) {
+                    el.textContent = SKIN_SEALS[skin];
+                }
+            }
+        });
+
+        let styleTag = doc.getElementById('sy-iframe-skin-sync');
+        if (!styleTag) {
+            styleTag = doc.createElement('style');
+            styleTag.id = 'sy-iframe-skin-sync';
+            doc.head.appendChild(styleTag);
+        }
+
+        // 用真实三套宣纸色板直接重绘原生状态栏与播放器，彻底告别反色发粉
+        styleTag.textContent = `
+            html, body {
+                filter: none !important;
+                background-color: transparent !important;
+                color: ${p.ink} !important;
+                transition: background-color 0.28s ease, color 0.28s ease !important;
+            }
+            [data-sy-role="paper"] {
+                background: ${p.paper} !important;
+                background-color: ${p.paper} !important;
+                background-image: none !important;
+                color: ${p.ink} !important;
+                border-color: ${p.border} !important;
+            }
+            [data-sy-role="sub"] {
+                background: ${p.sub} !important;
+                background-color: ${p.sub} !important;
+                background-image: none !important;
+                color: ${p.ink} !important;
+                border-color: ${p.border} !important;
+            }
+            [data-sy-role="header"] {
+                background: ${p.headerBg} !important;
+                background-color: ${p.headerBg} !important;
+                background-image: none !important;
+                color: ${p.headerText} !important;
+                border-color: ${p.border} !important;
+            }
+            [data-sy-role="header"] * {
+                color: ${p.headerText} !important;
+                border-color: ${p.headerText} !important;
+            }
+            [data-sy-role="btn"] {
+                background: ${p.accentSoft} !important;
+                color: ${p.headerText} !important;
+                border-color: ${p.border} !important;
+            }
+            [data-sy-role="paper"] *, [data-sy-role="sub"] * {
+                border-color: ${p.border} !important;
+            }
+            [data-sy-role="paper"] p, [data-sy-role="paper"] span, [data-sy-role="paper"] div,
+            [data-sy-role="sub"] p, [data-sy-role="sub"] span, [data-sy-role="sub"] div {
+                color: ${p.ink} !important;
+            }
+            [data-sy-role="header"] p, [data-sy-role="header"] span, [data-sy-role="header"] div, [data-sy-role="header"] button {
+                color: ${p.headerText} !important;
+            }
+            input[type="range"] {
+                accent-color: ${p.accent} !important;
+            }
+            svg {
+                color: inherit !important;
+            }
+        `;
+    } catch (_) {}
+}
+
+function syncEmbeddedCardThemes(rootEl = document) {
+    const skin = settings.skin || 'night';
+    const mesTexts = rootEl?.classList?.contains('mes')
+        ? Array.from(rootEl.querySelectorAll('.mes_text'))
+        : rootEl?.classList?.contains('mes_text')
+            ? [rootEl]
+            : Array.from((rootEl || document).querySelectorAll('#chat .mes .mes_text'));
+
+    mesTexts.forEach(mesText => {
+        mesText.querySelectorAll('iframe').forEach(iframe => {
+            applyThemeToIframe(iframe, skin);
+            if (!iframe.dataset.syLoadBound) {
+                iframe.dataset.syLoadBound = '1';
+                iframe.addEventListener('load', () => {
+                    if (shouldActivate()) applyThemeToIframe(iframe, settings.skin || 'night');
+                });
+            }
+        });
+    });
+}
+
+function clearEmbeddedCardThemes() {
+    document.querySelectorAll('#chat .mes .mes_text iframe').forEach(iframe => {
+        iframe.classList.remove('sy-iframe-filter-sync');
+        try {
+            const styleTag = iframe.contentDocument?.getElementById('sy-iframe-skin-sync');
+            if (styleTag) styleTag.remove();
+        } catch (_) {}
+    });
+}
+
+function applySkin(skin, shouldSave = true) {
+    settings.skin = SKINS.includes(skin) ? skin : 'night';
+    document.documentElement.setAttribute('data-suiying-skin', settings.skin);
+    applyRootThemeVars(settings.skin);
+    weatherEngine.setSkin(settings.skin);
+    syncEmbeddedCardThemes();
+    syncNightDrawerInlineFix();
+
+    const skinSelect = document.getElementById('suiying_skin');
+    if (skinSelect) skinSelect.value = settings.skin;
+
+    if (shouldSave) saveSettings();
+}
+
+function applyCalligraphy(cal, shouldSave = true) {
+    settings.calligraphy = CALLIGRAPHIES.includes(cal) ? cal : 'shaonian';
+    document.documentElement.setAttribute('data-suiying-calligraphy', settings.calligraphy);
+    const sel = document.getElementById('suiying_calligraphy');
+    if (sel) sel.value = settings.calligraphy;
+    if (shouldSave) saveSettings();
+}
+
+function cycleSkin() {
+    const idx = SKINS.indexOf(settings.skin);
+    const next = SKINS[(idx + 1) % SKINS.length];
+    applySkin(next, true);
+    if (window.toastr) window.toastr.info(`已切换画卷皮肤：${SKIN_LABELS[next]}`);
+}
+
+function getLatestAiMessageText() {
+    const context = getContext();
+    const chat = context?.chat;
+    if (!Array.isArray(chat) || chat.length === 0) return '';
+    for (let i = chat.length - 1; i >= 0; i--) {
+        if (chat[i] && !chat[i].is_user && chat[i].mes) return chat[i].mes;
+    }
+    return chat[chat.length - 1]?.mes || '';
+}
+
+function refreshWeather() {
+    if (!shouldActivate()) {
+        weatherEngine.stop();
+        return;
+    }
+    weatherEngine.setSkin(settings.skin);
+    weatherEngine.setDensity(settings.weatherDensity);
+
+    let target = settings.weatherMode;
+    if (target === 'auto') {
+        target = detectWeatherFromText(getLatestAiMessageText());
+    }
+    weatherEngine.start(target);
+
+    const wPill = document.getElementById('suiying-weather-pill');
+    if (wPill) {
+        const prefix = settings.weatherMode === 'auto' ? '感·' : '';
+        wPill.textContent = `${prefix}${WEATHER_LABELS[target] || '墨雾'}`;
+    }
+}
+
+function ensureFloatBar() {
+    if (floatBarEl) return;
+    const bar = document.createElement('div');
+    bar.id = 'suiying-float-bar';
+
+    const weatherPill = document.createElement('div');
+    weatherPill.className = 'sy-float-pill';
+    weatherPill.id = 'suiying-weather-pill';
+    weatherPill.textContent = '感·墨雾';
+    weatherPill.addEventListener('click', () => {
+        const idx = WEATHER_ORDER.indexOf(settings.weatherMode);
+        settings.weatherMode = WEATHER_ORDER[(idx + 1) % WEATHER_ORDER.length];
+        saveSettings();
+        refreshWeather();
+    });
+    bar.appendChild(weatherPill);
+
+    const hallPill = document.createElement('div');
+    hallPill.className = 'sy-mini-scroll-btn';
+    hallPill.id = 'suiying-hall-pill';
+    hallPill.innerHTML = '<span class="sy-closed-cap"></span><span class="sy-closed-body"><span class="sy-closed-tie"></span></span><span class="sy-closed-cap"></span>';
+    hallPill.addEventListener('click', () => openBaixiaoge(getContext()));
+    bar.appendChild(hallPill);
+
+    document.body.appendChild(bar);
+    floatBarEl = bar;
+}
+
+function updateFloatBarVisibility(active) {
+    if (!floatBarEl) return;
+    floatBarEl.style.display = active ? 'flex' : 'none';
+    const hallEl = document.getElementById('suiying-hall-pill');
+    const showBaixiao = Boolean(active && settings.hallEnabled && isSuiyingCharacter());
+    if (hallEl) hallEl.style.display = showBaixiao ? 'inline-flex' : 'none';
+}
+
+function processSingleMessage(mesEl, rawText) {
+    if (!mesEl || !rawText) return;
+    // 保留原卡原生播放器与状态栏，仅通过 syncEmbeddedCardThemes 做三套皮肤色彩适配
+    syncEmbeddedCardThemes(mesEl);
+}
+
+function processAllMessages() {
+    if (!shouldActivate()) return;
+    const context = getContext();
+    const chat = context?.chat;
+    if (!Array.isArray(chat)) return;
+
+    document.querySelectorAll('#chat .mes').forEach(mesEl => {
+        const mesId = Number(mesEl.getAttribute('mesid'));
+        if (Number.isNaN(mesId) || !chat[mesId]) return;
+        processSingleMessage(mesEl, chat[mesId].mes);
+    });
+    syncEmbeddedCardThemes();
+}
+
+function syncExtensionState() {
+    const active = shouldActivate();
+    document.body.classList.toggle('suiying-active', active);
+    document.body.classList.toggle('suiying-custom-bg', active && Boolean(settings.customBgEnabled));
+    syncNativeCssOverride(active);
+    syncInputPlaceholder(active);
+
+    if (active) {
+        ensureThemeIsolationObservers();
+        initDynamicAssets();
+        ensureFloatBar();
+        applySkin(settings.skin, false);
+        applyCalligraphy(settings.calligraphy, false);
+        updateFloatBarVisibility(true);
+        refreshWeather();
+        syncHomeStage(true);
+        processAllMessages();
+        syncNightDrawerInlineFix();
+    } else {
+        weatherEngine.stop();
+        restoreRootThemeVars();
+        restoreDrawerInlineFix();
+        clearEmbeddedCardThemes();
+        syncHomeStage(false);
+        updateFloatBarVisibility(false);
+    }
+}
+
+async function mountSettingsPanel() {
+    const container = document.getElementById('extensions_settings2') || document.getElementById('extensions_settings');
+    if (!container || document.querySelector('.suiying-settings-drawer')) return;
+
+    try {
+        const settingsUrl = new URL('./settings.html', import.meta.url).href;
+        const html = await fetch(settingsUrl).then(r => r.text());
+        container.insertAdjacentHTML('beforeend', html);
+
+        const bindCheckbox = (id, key, after) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.checked = Boolean(settings[key]);
+            el.addEventListener('change', () => {
+                settings[key] = el.checked;
+                saveSettings();
+                if (after) after();
+            });
+        };
+
+        bindCheckbox('suiying_enabled', 'enabled', () => syncExtensionState());
+        bindCheckbox('suiying_only_char', 'onlyForSuiying', () => syncExtensionState());
+        bindCheckbox('suiying_override_native_css', 'overrideNativeCss', () => syncExtensionState());
+        bindCheckbox('suiying_custom_bg', 'customBgEnabled', () => syncExtensionState());
+        bindCheckbox('suiying_statusbar_enabled', 'statusbarEnabled', () => syncExtensionState());
+        bindCheckbox('suiying_bgm_enabled', 'bgmEnabled', () => syncExtensionState());
+        bindCheckbox('suiying_hall_enabled', 'hallEnabled', () => updateFloatBarVisibility(shouldActivate()));
+
+        const skinSel = document.getElementById('suiying_skin');
+        if (skinSel) {
+            skinSel.value = settings.skin;
+            skinSel.addEventListener('change', () => applySkin(skinSel.value, true));
+        }
+
+        const calSel = document.getElementById('suiying_calligraphy');
+        if (calSel) {
+            calSel.value = settings.calligraphy;
+            calSel.addEventListener('change', () => applyCalligraphy(calSel.value, true));
+        }
+
+        const wSel = document.getElementById('suiying_weather_mode');
+        if (wSel) {
+            wSel.value = settings.weatherMode;
+            wSel.addEventListener('change', () => {
+                settings.weatherMode = wSel.value;
+                saveSettings();
+                refreshWeather();
+            });
+        }
+
+        const dRange = document.getElementById('suiying_weather_density');
+        const dVal = document.getElementById('suiying_weather_density_val');
+        const densityLabel = (v) => (v <= 0.5 ? '疏' : v >= 1.25 ? '密' : '中');
+        if (dRange) {
+            dRange.value = String(settings.weatherDensity);
+            if (dVal) dVal.textContent = densityLabel(settings.weatherDensity);
+            dRange.addEventListener('input', () => {
+                settings.weatherDensity = Number(dRange.value);
+                if (dVal) dVal.textContent = densityLabel(settings.weatherDensity);
+                saveSettings();
+                refreshWeather();
+            });
+        }
+
+        const hallBtn = document.getElementById('suiying_open_hall_btn');
+        if (hallBtn) {
+            hallBtn.addEventListener('click', () => openBaixiaoge(getContext()));
+        }
+    } catch (err) {
+        console.error('[碎影江湖插件] 加载设置面板失败：', err);
+    }
+}
+
+function initExtension() {
+    const context = getContext();
+    if (!context) {
+        setTimeout(initExtension, 400);
+        return;
+    }
+
+    loadSettings();
+    mountSettingsPanel();
+    syncExtensionState();
+
+    setTimeout(() => syncExtensionState(), 600);
+    setTimeout(() => syncExtensionState(), 1600);
+    setTimeout(() => { syncHomeStage(shouldActivate()); syncNightDrawerInlineFix(); }, 3000);
+
+    // 点击顶栏或抽屉内部标签/折叠项时同步清理杂色胶囊与渐变条
+    if (!document.body.dataset.syDrawerSyncBound) {
+        document.body.dataset.syDrawerSyncBound = '1';
+        let drawerFixTimer = null;
+        document.addEventListener('click', (e) => {
+            if (!shouldActivate()) return;
+            if (e.target.closest('#top-settings-holder, .drawer-content, .popup, dialog.popup, #rm_extensions_block')) {
+                clearTimeout(drawerFixTimer);
+                drawerFixTimer = setTimeout(() => syncNightDrawerInlineFix(), 220);
+            }
+        }, true);
+    }
+
+    // 监听 #chat 子节点变化，确保退回主页面时立刻挂载策马动态画卷
+    const chatNode = document.getElementById('chat');
+    if (chatNode && !chatNode.dataset.syHomeObs) {
+        chatNode.dataset.syHomeObs = '1';
+        let homeTimer = null;
+        const obs = new MutationObserver(() => {
+            if (homeTimer) return;
+            homeTimer = setTimeout(() => {
+                homeTimer = null;
+                if (shouldActivate()) syncHomeStage(true);
+            }, 220);
+        });
+        obs.observe(chatNode, { childList: true });
+    }
+
+    const { eventSource, event_types } = context;
+    if (eventSource && event_types) {
+        if (event_types.APP_READY) {
+            eventSource.on(event_types.APP_READY, () => {
+                loadSettings();
+                syncExtensionState();
+            });
+        }
+        if (event_types.CHAT_CHANGED) {
+            eventSource.on(event_types.CHAT_CHANGED, () => {
+                setTimeout(() => syncExtensionState(), 180);
+                setTimeout(() => syncEmbeddedCardThemes(), 800);
+            });
+        }
+
+        const onMessageUpdated = (mesId) => {
+            if (!shouldActivate()) return;
+            syncHomeStage(true);
+            const freshCtx = getContext();
+            const chat = freshCtx?.chat;
+            if (typeof mesId === 'number' && chat?.[mesId]) {
+                const mesEl = document.querySelector(`#chat .mes[mesid="${mesId}"]`);
+                if (mesEl) processSingleMessage(mesEl, chat[mesId].mes);
+            } else {
+                processAllMessages();
+            }
+            refreshWeather();
+        };
+
+        if (event_types.CHARACTER_MESSAGE_RENDERED) {
+            eventSource.on(event_types.CHARACTER_MESSAGE_RENDERED, onMessageUpdated);
+        }
+        if (event_types.MESSAGE_EDITED) {
+            eventSource.on(event_types.MESSAGE_EDITED, onMessageUpdated);
+        }
+        if (event_types.MESSAGE_SWIPED) {
+            eventSource.on(event_types.MESSAGE_SWIPED, onMessageUpdated);
+        }
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initExtension);
+} else {
+    initExtension();
+}
