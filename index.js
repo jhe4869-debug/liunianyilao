@@ -561,7 +561,21 @@ function applyThemeToIframe(iframe, skin) {
             doc.head.appendChild(styleTag);
         }
 
-        // 兜底文字、边框与滑块颜色，彻底告别绿底残留与底部异色长条
+        // 标记大尺寸 SVG 波形，使其与 Canvas 波形一起随三套皮肤变色（不影响小播放图标）
+        doc.querySelectorAll('svg').forEach(svg => {
+            if (svg.getBoundingClientRect().width > 120) {
+                svg.dataset.syWave = '1';
+            }
+        });
+
+        const waveFilter = skin === 'night'
+            ? 'grayscale(1) sepia(1) hue-rotate(-48deg) saturate(2.1) brightness(0.58)'
+            : skin === 'ivory'
+                ? 'grayscale(1) sepia(0.85) hue-rotate(-36deg) saturate(1.25) brightness(0.95)'
+                : 'none';
+        const waveOpacity = skin === 'night' ? '0.72' : skin === 'ivory' ? '0.52' : '0.85';
+
+        // 兜底文字、边框、滑块与音乐波形颜色，彻底告别绿底残留与绿色波动
         styleTag.textContent = `
             html, body {
                 filter: none !important;
@@ -590,10 +604,36 @@ function applyThemeToIframe(iframe, skin) {
             input[type="range"] {
                 accent-color: ${p.accent} !important;
             }
+            canvas, svg[data-sy-wave="1"] {
+                filter: ${waveFilter} !important;
+                opacity: ${waveOpacity} !important;
+                transition: filter 0.28s ease, opacity 0.28s ease !important;
+            }
             svg {
                 color: inherit !important;
             }
         `;
+
+        // 轻量监听状态栏/播放器内部类切换，切肤即时重绘不闪旧色
+        if (!iframe._syMutObs) {
+            let rafPending = false;
+            const obs = new MutationObserver(() => {
+                if (iframe._syPainting || rafPending || !shouldActivate()) return;
+                rafPending = true;
+                requestAnimationFrame(() => {
+                    rafPending = false;
+                    if (!shouldActivate()) return;
+                    iframe._syPainting = true;
+                    try {
+                        applyThemeToIframe(iframe, settings.skin || 'night');
+                    } finally {
+                        iframe._syPainting = false;
+                    }
+                });
+            });
+            obs.observe(doc.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
+            iframe._syMutObs = obs;
+        }
     } catch (_) {}
 }
 
@@ -607,11 +647,22 @@ function syncEmbeddedCardThemes(rootEl = document) {
 
     mesTexts.forEach(mesText => {
         mesText.querySelectorAll('iframe').forEach(iframe => {
-            applyThemeToIframe(iframe, skin);
+            iframe._syPainting = true;
+            try {
+                applyThemeToIframe(iframe, skin);
+            } finally {
+                iframe._syPainting = false;
+            }
             if (!iframe.dataset.syLoadBound) {
                 iframe.dataset.syLoadBound = '1';
                 iframe.addEventListener('load', () => {
-                    if (shouldActivate()) applyThemeToIframe(iframe, settings.skin || 'night');
+                    if (!shouldActivate()) return;
+                    iframe._syPainting = true;
+                    try {
+                        applyThemeToIframe(iframe, settings.skin || 'night');
+                    } finally {
+                        iframe._syPainting = false;
+                    }
                 });
             }
         });
@@ -621,9 +672,24 @@ function syncEmbeddedCardThemes(rootEl = document) {
 function clearEmbeddedCardThemes() {
     document.querySelectorAll('#chat .mes .mes_text iframe').forEach(iframe => {
         iframe.classList.remove('sy-iframe-filter-sync');
+        if (iframe._syMutObs) {
+            try { iframe._syMutObs.disconnect(); } catch (_) {}
+            delete iframe._syMutObs;
+        }
         try {
-            const styleTag = iframe.contentDocument?.getElementById('sy-iframe-skin-sync');
+            const doc = iframe.contentDocument;
+            if (!doc) return;
+            const styleTag = doc.getElementById('sy-iframe-skin-sync');
             if (styleTag) styleTag.remove();
+            doc.querySelectorAll('[data-sy-role]').forEach(el => {
+                el.style.removeProperty('background');
+                el.style.removeProperty('background-color');
+                el.style.removeProperty('background-image');
+                el.style.removeProperty('color');
+                el.style.removeProperty('border-color');
+                delete el.dataset.syRole;
+            });
+            doc.querySelectorAll('[data-sy-wave]').forEach(el => delete el.dataset.syWave);
         } catch (_) {}
     });
 }
