@@ -444,10 +444,10 @@ function classifyIframeElements(doc) {
             el.dataset.syRole = 'btn';
         } else if (looksLikeHeader && (hasGrad || (bg && bg.lum < 175))) {
             el.dataset.syRole = 'header';
+        } else if (hasGrad && !looksLikeHeader && el.offsetHeight < 64) {
+            el.dataset.syRole = 'strip';
         } else if (bg && bg.lum >= 155) {
             el.dataset.syRole = el.parentElement === doc.body ? 'paper' : 'sub';
-        } else if (hasGrad && !looksLikeHeader) {
-            el.dataset.syRole = 'sub';
         } else {
             el.dataset.syRole = 'paper';
         }
@@ -494,6 +494,41 @@ function applyThemeToIframe(iframe, skin) {
             }
         });
 
+        // 直接写内联 !important 压过原卡状态栏内部 #id / .theme-green 的高权重样式
+        doc.querySelectorAll('[data-sy-role]').forEach(el => {
+            const role = el.dataset.syRole;
+            if (role === 'header') {
+                el.style.setProperty('background', p.headerBg, 'important');
+                el.style.setProperty('background-color', p.headerBg, 'important');
+                el.style.setProperty('background-image', 'none', 'important');
+                el.style.setProperty('color', p.headerText, 'important');
+                el.style.setProperty('border-color', p.border, 'important');
+            } else if (role === 'paper') {
+                el.style.setProperty('background', p.paper, 'important');
+                el.style.setProperty('background-color', p.paper, 'important');
+                el.style.setProperty('background-image', 'none', 'important');
+                el.style.setProperty('color', p.ink, 'important');
+                el.style.setProperty('border-color', p.border, 'important');
+            } else if (role === 'sub') {
+                el.style.setProperty('background', p.sub, 'important');
+                el.style.setProperty('background-color', p.sub, 'important');
+                el.style.setProperty('background-image', 'none', 'important');
+                el.style.setProperty('color', p.ink, 'important');
+                el.style.setProperty('border-color', p.border, 'important');
+            } else if (role === 'strip') {
+                el.style.setProperty('background', 'transparent', 'important');
+                el.style.setProperty('background-color', 'transparent', 'important');
+                el.style.setProperty('background-image', 'none', 'important');
+                el.style.setProperty('color', p.accent, 'important');
+                el.style.setProperty('border-color', p.border, 'important');
+            } else if (role === 'btn') {
+                const inHeader = Boolean(el.closest('[data-sy-role="header"]'));
+                el.style.setProperty('background', p.accentSoft, 'important');
+                el.style.setProperty('color', inHeader ? p.headerText : p.ink, 'important');
+                el.style.setProperty('border-color', inHeader ? p.headerText : p.border, 'important');
+            }
+        });
+
         let styleTag = doc.getElementById('sy-iframe-skin-sync');
         if (!styleTag) {
             styleTag = doc.createElement('style');
@@ -501,7 +536,7 @@ function applyThemeToIframe(iframe, skin) {
             doc.head.appendChild(styleTag);
         }
 
-        // 用真实三套宣纸色板直接重绘原生状态栏与播放器，彻底告别反色发粉
+        // 兜底文字、边框与滑块颜色，彻底告别绿底残留与底部异色长条
         styleTag.textContent = `
             html, body {
                 filter: none !important;
@@ -509,35 +544,9 @@ function applyThemeToIframe(iframe, skin) {
                 color: ${p.ink} !important;
                 transition: background-color 0.28s ease, color 0.28s ease !important;
             }
-            [data-sy-role="paper"] {
-                background: ${p.paper} !important;
-                background-color: ${p.paper} !important;
-                background-image: none !important;
-                color: ${p.ink} !important;
-                border-color: ${p.border} !important;
-            }
-            [data-sy-role="sub"] {
-                background: ${p.sub} !important;
-                background-color: ${p.sub} !important;
-                background-image: none !important;
-                color: ${p.ink} !important;
-                border-color: ${p.border} !important;
-            }
-            [data-sy-role="header"] {
-                background: ${p.headerBg} !important;
-                background-color: ${p.headerBg} !important;
-                background-image: none !important;
-                color: ${p.headerText} !important;
-                border-color: ${p.border} !important;
-            }
             [data-sy-role="header"] * {
                 color: ${p.headerText} !important;
                 border-color: ${p.headerText} !important;
-            }
-            [data-sy-role="btn"] {
-                background: ${p.accentSoft} !important;
-                color: ${p.headerText} !important;
-                border-color: ${p.border} !important;
             }
             [data-sy-role="paper"] *, [data-sy-role="sub"] * {
                 border-color: ${p.border} !important;
@@ -545,6 +554,9 @@ function applyThemeToIframe(iframe, skin) {
             [data-sy-role="paper"] p, [data-sy-role="paper"] span, [data-sy-role="paper"] div,
             [data-sy-role="sub"] p, [data-sy-role="sub"] span, [data-sy-role="sub"] div {
                 color: ${p.ink} !important;
+            }
+            [data-sy-role="strip"], [data-sy-role="strip"] * {
+                color: ${p.accent} !important;
             }
             [data-sy-role="header"] p, [data-sy-role="header"] span, [data-sy-role="header"] div, [data-sy-role="header"] button {
                 color: ${p.headerText} !important;
