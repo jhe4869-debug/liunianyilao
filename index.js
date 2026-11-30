@@ -427,8 +427,8 @@ function parseRgba(colorStr) {
 
 function classifyIframeElements(doc) {
     const win = doc.defaultView || window;
-    doc.querySelectorAll('div, header, section, main, article, footer, nav, button').forEach(el => {
-        if (el.dataset.syRole) return;
+    const selector = 'body, div, header, section, main, article, footer, nav, button, table, thead, tbody, tr, td, th, details, summary, aside';
+    doc.querySelectorAll(selector).forEach(el => {
         const cs = win.getComputedStyle(el);
         const bg = parseRgba(cs.backgroundColor);
         const hasGrad = (cs.backgroundImage || '').includes('gradient');
@@ -437,17 +437,20 @@ function classifyIframeElements(doc) {
         const rect = el.getBoundingClientRect();
         const txt = (el.textContent || '').trim();
         const cls = `${el.className || ''} ${el.id || ''}`.toLowerCase();
-        const isTopHeader = rect.top < 42 && el.offsetHeight >= 26 && el.offsetHeight <= 96;
+        const isTopHeader = rect.top < 56 && el.offsetHeight >= 24 && el.offsetHeight <= 104 && el.offsetWidth > 120;
         const looksLikeHeader = isTopHeader || /head|header|title-bar|banner|top-bar/.test(cls);
+        const isBottomStrip = !looksLikeHeader && rect.top > 100 && el.offsetHeight > 0 && el.offsetHeight < 58 && el.offsetWidth > 140;
 
         if (el.tagName === 'BUTTON' || (txt.length === 1 && SEAL_TO_SKIN[txt])) {
             el.dataset.syRole = 'btn';
         } else if (looksLikeHeader && (hasGrad || (bg && bg.lum < 175))) {
             el.dataset.syRole = 'header';
-        } else if (hasGrad && !looksLikeHeader && el.offsetHeight < 64) {
+        } else if (isBottomStrip) {
             el.dataset.syRole = 'strip';
-        } else if (bg && bg.lum >= 155) {
-            el.dataset.syRole = el.parentElement === doc.body ? 'paper' : 'sub';
+        } else if (bg && bg.lum >= 145) {
+            el.dataset.syRole = (el === doc.body || el.parentElement === doc.body) ? 'paper' : 'sub';
+        } else if (bg && bg.lum < 145) {
+            el.dataset.syRole = looksLikeHeader ? 'header' : 'paper';
         } else {
             el.dataset.syRole = 'paper';
         }
@@ -467,10 +470,42 @@ function bindNativeSealSync(iframe, doc) {
         // 原卡自带按钮只有「隐/杀」两态，这里强制按三套皮肤轮换：杀(墨刃残梅) -> 侠(素宣刃影) -> 隐(青玉烟雨)
         const idx = SKINS.indexOf(settings.skin);
         const nextSkin = SKINS[(idx + 1) % SKINS.length];
-        setTimeout(() => {
-            applySkin(nextSkin, true);
-        }, 35);
+        setTimeout(() => applySkin(nextSkin, true), 40);
+        setTimeout(() => applyThemeToIframe(iframe, nextSkin), 220);
     }, true);
+}
+
+function paintRoleElement(el, role, p) {
+    if (role === 'header') {
+        el.style.setProperty('background', p.headerBg, 'important');
+        el.style.setProperty('background-color', p.headerBg, 'important');
+        el.style.setProperty('background-image', 'none', 'important');
+        el.style.setProperty('color', p.headerText, 'important');
+        el.style.setProperty('border-color', p.border, 'important');
+    } else if (role === 'paper') {
+        el.style.setProperty('background', p.paper, 'important');
+        el.style.setProperty('background-color', p.paper, 'important');
+        el.style.setProperty('background-image', 'none', 'important');
+        el.style.setProperty('color', p.ink, 'important');
+        el.style.setProperty('border-color', p.border, 'important');
+    } else if (role === 'sub') {
+        el.style.setProperty('background', p.sub, 'important');
+        el.style.setProperty('background-color', p.sub, 'important');
+        el.style.setProperty('background-image', 'none', 'important');
+        el.style.setProperty('color', p.ink, 'important');
+        el.style.setProperty('border-color', p.border, 'important');
+    } else if (role === 'strip') {
+        el.style.setProperty('background', 'transparent', 'important');
+        el.style.setProperty('background-color', 'transparent', 'important');
+        el.style.setProperty('background-image', 'none', 'important');
+        el.style.setProperty('color', p.accent, 'important');
+        el.style.setProperty('border-color', p.border, 'important');
+    } else if (role === 'btn') {
+        const inHeader = Boolean(el.closest('[data-sy-role="header"]'));
+        el.style.setProperty('background', p.accentSoft, 'important');
+        el.style.setProperty('color', inHeader ? p.headerText : p.ink, 'important');
+        el.style.setProperty('border-color', inHeader ? p.headerText : p.border, 'important');
+    }
 }
 
 function applyThemeToIframe(iframe, skin) {
@@ -494,38 +529,28 @@ function applyThemeToIframe(iframe, skin) {
             }
         });
 
-        // 直接写内联 !important 压过原卡状态栏内部 #id / .theme-green 的高权重样式
+        // 1. 按角色直接写内联 !important 压过原卡状态栏内部所有高权重选择器
         doc.querySelectorAll('[data-sy-role]').forEach(el => {
-            const role = el.dataset.syRole;
-            if (role === 'header') {
-                el.style.setProperty('background', p.headerBg, 'important');
-                el.style.setProperty('background-color', p.headerBg, 'important');
-                el.style.setProperty('background-image', 'none', 'important');
-                el.style.setProperty('color', p.headerText, 'important');
-                el.style.setProperty('border-color', p.border, 'important');
-            } else if (role === 'paper') {
-                el.style.setProperty('background', p.paper, 'important');
-                el.style.setProperty('background-color', p.paper, 'important');
-                el.style.setProperty('background-image', 'none', 'important');
-                el.style.setProperty('color', p.ink, 'important');
-                el.style.setProperty('border-color', p.border, 'important');
-            } else if (role === 'sub') {
-                el.style.setProperty('background', p.sub, 'important');
-                el.style.setProperty('background-color', p.sub, 'important');
-                el.style.setProperty('background-image', 'none', 'important');
-                el.style.setProperty('color', p.ink, 'important');
-                el.style.setProperty('border-color', p.border, 'important');
-            } else if (role === 'strip') {
-                el.style.setProperty('background', 'transparent', 'important');
-                el.style.setProperty('background-color', 'transparent', 'important');
-                el.style.setProperty('background-image', 'none', 'important');
-                el.style.setProperty('color', p.accent, 'important');
-                el.style.setProperty('border-color', p.border, 'important');
-            } else if (role === 'btn') {
-                const inHeader = Boolean(el.closest('[data-sy-role="header"]'));
-                el.style.setProperty('background', p.accentSoft, 'important');
-                el.style.setProperty('color', inHeader ? p.headerText : p.ink, 'important');
-                el.style.setProperty('border-color', inHeader ? p.headerText : p.border, 'important');
+            paintRoleElement(el, el.dataset.syRole, p);
+        });
+
+        // 2. 二次兜底扫除：防止原卡切主题后残留任何绿色/亮白/粉红底色块
+        const win = doc.defaultView || window;
+        doc.querySelectorAll('*').forEach(el => {
+            if (/^(SCRIPT|STYLE|META|LINK|TITLE|HEAD|IMG|SVG|PATH|CIRCLE|RECT|LINE|INPUT|AUDIO|VIDEO)$/i.test(el.tagName)) return;
+            const cs = win.getComputedStyle(el);
+            const bg = parseRgba(cs.backgroundColor);
+            if (!bg) return;
+            const isGreenish = bg.g > bg.r + 8 && bg.g >= bg.b + 4;
+            const isPinkish = bg.r > bg.g + 16 && bg.b > bg.g + 6;
+            const isWrongBrightInNight = skin === 'night' && bg.lum > 140;
+            if ((skin !== 'jade' && isGreenish) || isPinkish || isWrongBrightInNight) {
+                const rect = el.getBoundingClientRect();
+                const isHdr = rect.top < 56 && el.offsetHeight >= 24 && el.offsetHeight <= 104 && bg.lum < 155;
+                const isStrp = !isHdr && rect.top > 100 && el.offsetHeight > 0 && el.offsetHeight < 58 && el.offsetWidth > 140;
+                const fallbackRole = isHdr ? 'header' : (isStrp ? 'strip' : 'paper');
+                el.dataset.syRole = fallbackRole;
+                paintRoleElement(el, fallbackRole, p);
             }
         });
 
@@ -540,7 +565,6 @@ function applyThemeToIframe(iframe, skin) {
         styleTag.textContent = `
             html, body {
                 filter: none !important;
-                background-color: transparent !important;
                 color: ${p.ink} !important;
                 transition: background-color 0.28s ease, color 0.28s ease !important;
             }
@@ -556,6 +580,8 @@ function applyThemeToIframe(iframe, skin) {
                 color: ${p.ink} !important;
             }
             [data-sy-role="strip"], [data-sy-role="strip"] * {
+                background: transparent !important;
+                background-image: none !important;
                 color: ${p.accent} !important;
             }
             [data-sy-role="header"] p, [data-sy-role="header"] span, [data-sy-role="header"] div, [data-sy-role="header"] button {
