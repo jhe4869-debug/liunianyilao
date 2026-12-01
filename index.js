@@ -1,30 +1,23 @@
 /**
  * 碎影江湖 · SillyTavern 画卷主题与沉浸插件主入口
  * 架构参考：SillyTavern-MoonlitEchoesTheme (GitHub 一键安装与自动更新)
- * 逻辑：全部角色卡与主页面全局古风画卷美化；仅进入《碎影江湖》时显示「百晓阁」天下舆图书卷
  */
 
 import { WeatherEngine, detectWeatherFromText, WEATHER_LABELS } from './src/weather.js';
-import { openBaixiaoge } from './src/hall.js';
+import { renderStatusBarInMessage, syncAllStatusBars } from './src/statusbar.js';
+import { GlobalBgmPlayer } from './src/bgm.js';
+import { openOpeningHall } from './src/hall.js';
 import { initDynamicAssets } from './src/assets.js';
 
 const MODULE_NAME = 'suiying_jianghu_theme';
-const CONFIG_VERSION = 4;
 const SKINS = ['night', 'ivory', 'jade'];
 const SKIN_LABELS = { night: '墨刃残梅', ivory: '素宣刃影', jade: '青玉烟雨' };
-const SKIN_SEALS = { night: '杀', ivory: '侠', jade: '隐' };
-const CALLIGRAPHIES = ['shaonian', 'pianai', 'aihen-red', 'aihen-ink', 'suiying'];
 const WEATHER_ORDER = ['auto', 'rain', 'snow', 'sand', 'leaves', 'petals', 'mist', 'off'];
-const PLUGIN_BASE_URL = new URL('./', import.meta.url).href;
 
 const DEFAULT_SETTINGS = {
-    configVersion: CONFIG_VERSION,
     enabled: true,
-    onlyForSuiying: false,
-    overrideNativeCss: true,
-    customBgEnabled: true,
+    onlyForSuiying: true,
     skin: 'night',
-    calligraphy: 'shaonian',
     weatherMode: 'auto',
     weatherDensity: 1,
     statusbarEnabled: true,
@@ -33,6 +26,7 @@ const DEFAULT_SETTINGS = {
 };
 
 const weatherEngine = new WeatherEngine();
+const bgmPlayer = new GlobalBgmPlayer();
 
 let settings = { ...DEFAULT_SETTINGS };
 let floatBarEl = null;
@@ -44,32 +38,16 @@ function getContext() {
     return null;
 }
 
-function loadSettings() {
-    const context = getContext();
+function loadSettings(context) {
     if (!context?.extensionSettings) return;
     if (!context.extensionSettings[MODULE_NAME]) {
         context.extensionSettings[MODULE_NAME] = { ...DEFAULT_SETTINGS };
     }
-    const saved = context.extensionSettings[MODULE_NAME];
-    settings = Object.assign({}, DEFAULT_SETTINGS, saved);
-
-    if (!saved.configVersion || saved.configVersion < CONFIG_VERSION) {
-        settings.onlyForSuiying = false;
-        if (!saved.configVersion || saved.configVersion < 3) {
-            settings.calligraphy = 'shaonian';
-        }
-        settings.configVersion = CONFIG_VERSION;
-        context.extensionSettings[MODULE_NAME] = settings;
-        if (typeof context.saveSettingsDebounced === 'function') {
-            context.saveSettingsDebounced();
-        }
-    } else {
-        context.extensionSettings[MODULE_NAME] = settings;
-    }
+    settings = Object.assign({}, DEFAULT_SETTINGS, context.extensionSettings[MODULE_NAME]);
+    context.extensionSettings[MODULE_NAME] = settings;
 }
 
-function saveSettings() {
-    const context = getContext();
+function saveSettings(context) {
     if (!context?.extensionSettings) return;
     context.extensionSettings[MODULE_NAME] = settings;
     if (typeof context.saveSettingsDebounced === 'function') {
@@ -77,664 +55,52 @@ function saveSettings() {
     }
 }
 
-function isSuiyingCharacter() {
-    const context = getContext();
+function isSuiyingCharacter(context) {
     if (!context) return false;
-    const charObj = context.characters?.[context.characterId];
-    const charName = charObj?.name || context.name2 || '';
-    const worldName = charObj?.data?.extensions?.world || '';
-    return charName.includes('碎影江湖') || worldName.includes('碎影江湖');
+    const charName = context.characters?.[context.characterId]?.name || context.name2 || '';
+    return charName.includes('碎影江湖');
 }
 
-function isHomePage() {
-    const context = getContext();
-    const hasWelcome = Boolean(document.querySelector('#chat .welcomePanel, #chat .recentChats'));
-    const noActiveChar = !context || (context.characterId === undefined && !context.groupId);
-    return hasWelcome || noActiveChar;
-}
-
-function shouldActivate() {
+function shouldActivate(context) {
     if (!settings.enabled) return false;
     if (!settings.onlyForSuiying) return true;
-    return isSuiyingCharacter();
+    return isSuiyingCharacter(context);
 }
 
-const SKIN_ROOT_VARS = {
-    night: {
-        '--SmartThemeBodyColor': '#ddd5cb',
-        '--SmartThemeEmColor': '#b8aba0',
-        '--SmartThemeUnderlineColor': '#9e3236',
-        '--SmartThemeQuoteColor': '#d69393',
-        '--SmartThemeBlurTintColor': 'rgba(15, 14, 17, 0.90)',
-        '--SmartThemeChatTintColor': 'transparent',
-        '--SmartThemeUserMesBlurTintColor': '#1b191b',
-        '--SmartThemeBotMesBlurTintColor': '#141315',
-        '--SmartThemeShadowColor': 'rgba(0, 0, 0, 0.65)',
-        '--SmartThemeBorderColor': '#362e2c',
-        '--black30a': 'rgba(12, 11, 13, 0.45)',
-        '--black50a': 'rgba(12, 11, 13, 0.65)',
-        '--black70a': 'rgba(12, 11, 13, 0.82)',
-        '--white20a': 'rgba(221, 213, 203, 0.08)',
-        '--white30a': 'rgba(221, 213, 203, 0.14)',
-        '--white50a': 'rgba(221, 213, 203, 0.24)',
-        '--grey70': '#a0968e',
-        '--grey50': '#847b74',
-        '--grey30': '#564f4b',
-        '--grey10': '#262223',
-    },
-    ivory: {
-        '--SmartThemeBodyColor': '#221d1b',
-        '--SmartThemeEmColor': '#655b55',
-        '--SmartThemeUnderlineColor': '#8c2b2d',
-        '--SmartThemeQuoteColor': '#7c2323',
-        '--SmartThemeBlurTintColor': 'rgba(244, 242, 236, 0.92)',
-        '--SmartThemeChatTintColor': 'transparent',
-        '--SmartThemeUserMesBlurTintColor': '#ece8df',
-        '--SmartThemeBotMesBlurTintColor': '#f4f2ec',
-        '--SmartThemeShadowColor': 'rgba(78, 58, 44, 0.20)',
-        '--SmartThemeBorderColor': '#d6cfc4',
-        '--black30a': 'rgba(34, 29, 27, 0.06)',
-        '--black50a': 'rgba(34, 29, 27, 0.12)',
-        '--black70a': 'rgba(34, 29, 27, 0.20)',
-        '--white20a': 'rgba(255, 255, 255, 0.35)',
-        '--white30a': 'rgba(255, 255, 255, 0.50)',
-        '--white50a': 'rgba(255, 255, 255, 0.68)',
-        '--grey70': '#655b55',
-        '--grey50': '#8a7f77',
-        '--grey30': '#b8afa4',
-        '--grey10': '#e8e3d9',
-    },
-    jade: {
-        '--SmartThemeBodyColor': '#232b25',
-        '--SmartThemeEmColor': '#536458',
-        '--SmartThemeUnderlineColor': '#4c6f59',
-        '--SmartThemeQuoteColor': '#7c3535',
-        '--SmartThemeBlurTintColor': 'rgba(230, 236, 231, 0.92)',
-        '--SmartThemeChatTintColor': 'transparent',
-        '--SmartThemeUserMesBlurTintColor': '#dce5de',
-        '--SmartThemeBotMesBlurTintColor': '#e6ece7',
-        '--SmartThemeShadowColor': 'rgba(44, 68, 52, 0.16)',
-        '--SmartThemeBorderColor': '#bfd0c3',
-        '--black30a': 'rgba(35, 43, 37, 0.06)',
-        '--black50a': 'rgba(35, 43, 37, 0.12)',
-        '--black70a': 'rgba(35, 43, 37, 0.20)',
-        '--white20a': 'rgba(244, 248, 245, 0.35)',
-        '--white30a': 'rgba(244, 248, 245, 0.50)',
-        '--white50a': 'rgba(244, 248, 245, 0.68)',
-        '--grey70': '#536458',
-        '--grey50': '#6f8274',
-        '--grey30': '#9eb3a4',
-        '--grey10': '#d7e2da',
-    },
-};
-
-const origRootVars = new Map();
-let isApplyingRootVars = false;
-let isolationObserversBound = false;
-
-function applyRootThemeVars(skin) {
-    if (!shouldActivate() || !settings.overrideNativeCss) return;
-    const vars = SKIN_ROOT_VARS[skin] || SKIN_ROOT_VARS.night;
-    const rootStyle = document.documentElement.style;
-    isApplyingRootVars = true;
-    try {
-        Object.entries(vars).forEach(([k, v]) => {
-            if (!origRootVars.has(k)) {
-                origRootVars.set(k, {
-                    value: rootStyle.getPropertyValue(k),
-                    priority: rootStyle.getPropertyPriority(k),
-                });
-            }
-            if (rootStyle.getPropertyValue(k).trim() !== v) {
-                rootStyle.setProperty(k, v, 'important');
-            }
-        });
-    } finally {
-        isApplyingRootVars = false;
-    }
-}
-
-function restoreRootThemeVars() {
-    if (origRootVars.size === 0) return;
-    const rootStyle = document.documentElement.style;
-    isApplyingRootVars = true;
-    try {
-        origRootVars.forEach(({ value, priority }, k) => {
-            if (value) {
-                rootStyle.setProperty(k, value, priority);
-            } else {
-                rootStyle.removeProperty(k);
-            }
-        });
-        origRootVars.clear();
-    } finally {
-        isApplyingRootVars = false;
-    }
-}
-
-function syncNativeCssOverride(active) {
-    const shouldSuppress = Boolean(active && settings.overrideNativeCss);
-    const customStyle = document.getElementById('custom-style');
-    if (customStyle && customStyle.disabled !== shouldSuppress) {
-        customStyle.disabled = shouldSuppress;
-    }
-
-    if (shouldSuppress) {
-        const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
-        const ownLink = links.find(l => l.href && l.href.startsWith(PLUGIN_BASE_URL) && l.href.includes('style.css'));
-        if (ownLink && document.head && document.head.lastElementChild !== ownLink) {
-            document.head.appendChild(ownLink);
-        }
-    }
-}
-
-function ensureThemeIsolationObservers() {
-    if (isolationObserversBound) return;
-    isolationObserversBound = true;
-
-    // 防止酒馆切换内置主题或刷新样式时把 <html> 内联变量覆写回旧美化
-    let rootFixPending = false;
-    const rootObs = new MutationObserver(() => {
-        if (isApplyingRootVars || rootFixPending || !shouldActivate() || !settings.overrideNativeCss) return;
-        rootFixPending = true;
-        requestAnimationFrame(() => {
-            rootFixPending = false;
-            applyRootThemeVars(settings.skin);
-        });
-    });
-    rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
-
-    // 防止酒馆重新启用 #custom-style 或在后面插入新样式覆盖本插件
-    let headFixPending = false;
-    if (document.head) {
-        const headObs = new MutationObserver(() => {
-            if (headFixPending || !shouldActivate() || !settings.overrideNativeCss) return;
-            headFixPending = true;
-            requestAnimationFrame(() => {
-                headFixPending = false;
-                syncNativeCssOverride(true);
-            });
-        });
-        headObs.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
-    }
-}
-
-function syncInputPlaceholder(active) {
-    const ta = document.getElementById('send_textarea');
-    if (!ta) return;
-    if (active) {
-        if (ta.dataset.syOrigPlaceholder === undefined) {
-            ta.dataset.syOrigPlaceholder = ta.getAttribute('placeholder') || '';
-        }
-        ta.setAttribute('placeholder', '天地风尘三尺剑');
-    } else if (ta.dataset.syOrigPlaceholder !== undefined) {
-        ta.setAttribute('placeholder', ta.dataset.syOrigPlaceholder);
-    }
-}
-
-/**
- * 全三套皮肤统一协调抽屉内第三方插件硬编码的白底胶囊、渐变条与杂色块
- */
-function syncNightDrawerInlineFix() {
-    if (!shouldActivate()) return;
-    const isNight = settings.skin === 'night';
-    const panels = document.querySelectorAll(
-        '#left-nav-panel, #Backgrounds, #WorldInfo, #rm_extensions_block, #PersonaManagement, #user-settings-block, #sys-settings-drawer, #advanced-formatting-drawer, dialog.popup, .popup'
-    );
-    panels.forEach(panel => {
-        panel.querySelectorAll('div, li, header, section, summary, details').forEach(el => {
-            if (
-                el.classList.contains('bg_example') ||
-                el.classList.contains('avatar') ||
-                el.tagName === 'IMG' ||
-                /color|swatch/i.test(el.className || '')
-            ) return;
-            if (el.closest('.completion_prompt_manager_prompt') && !el.classList.contains('completion_prompt_manager_prompt')) {
-                if (el.style.background || el.style.backgroundColor) {
-                    el.style.setProperty('background', 'transparent', 'important');
-                    el.style.setProperty('background-color', 'transparent', 'important');
-                }
-                return;
-            }
-            const cs = window.getComputedStyle(el);
-            const bgImg = cs.backgroundImage || '';
-            const bg = cs.backgroundColor || '';
-            const hasGradient = bgImg.includes('gradient');
-            const m = bg.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/i);
-            const lum = m ? (0.299 * Number(m[1]) + 0.587 * Number(m[2]) + 0.114 * Number(m[3])) : 0;
-            const alpha = m ? (m[4] !== undefined ? Number(m[4]) : 1) : 0;
-
-            const isAlienWhitePill = alpha > 0.45 && (isNight ? lum > 150 : lum > 244);
-            if (isAlienWhitePill || hasGradient) {
-                el.dataset.syStrippedBg = '1';
-                el.style.setProperty('background', 'var(--sy-drawer-card)', 'important');
-                el.style.setProperty('background-color', 'var(--sy-drawer-card)', 'important');
-                el.style.setProperty('background-image', 'none', 'important');
-                el.style.setProperty('border-radius', '0px', 'important');
-                el.style.setProperty('border-color', 'var(--sy-frame-line)', 'important');
-                el.style.setProperty('box-shadow', 'none', 'important');
-            }
-        });
-    });
-}
-
-function restoreDrawerInlineFix() {
-    document.querySelectorAll('[data-sy-stripped-bg="1"]').forEach(el => {
-        el.style.removeProperty('background');
-        el.style.removeProperty('background-color');
-        el.style.removeProperty('background-image');
-        el.style.removeProperty('border-radius');
-        el.style.removeProperty('border-color');
-        el.style.removeProperty('box-shadow');
-        delete el.dataset.syStrippedBg;
-    });
-}
-
-/**
- * 主页面策马交互舞台（初始只呈现 17 号纵马图，点击后启动策马动效并展开最近游玩）
- */
-function syncHomeStage(active) {
-    const chatEl = document.getElementById('chat');
-    const onHome = Boolean(active && isHomePage());
-    document.body.classList.toggle('suiying-is-home', onHome);
-
-    let stage = document.getElementById('suiying-home-stage');
-    if (!onHome || !chatEl) {
-        if (stage) stage.remove();
-        document.body.classList.remove('suiying-home-revealed');
-        return;
-    }
-
-    if (!stage) {
-        stage = document.createElement('div');
-        stage.id = 'suiying-home-stage';
-        stage.innerHTML = `
-            <div class="sy-home-hero" role="button" tabindex="0">
-                <div class="sy-home-hero-bg"></div>
-                <div class="sy-home-hero-mist"></div>
-            </div>
-        `;
-
-        const hero = stage.querySelector('.sy-home-hero');
-        const toggleReveal = () => {
-            const revealed = !document.body.classList.contains('suiying-home-revealed');
-            document.body.classList.toggle('suiying-home-revealed', revealed);
-            stage.classList.toggle('is-riding', revealed);
-        };
-
-        hero.addEventListener('click', toggleReveal);
-        hero.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                toggleReveal();
-            }
-        });
-
-        chatEl.insertBefore(stage, chatEl.firstChild);
-    }
-}
-
-const SEAL_TO_SKIN = { '杀': 'night', '侠': 'ivory', '隐': 'jade' };
-
-const IFRAME_PALETTES = {
-    night: {
-        paper: '#161517',
-        sub: '#1e1c1f',
-        headerBg: '#271c1e',
-        headerText: '#efe7dd',
-        ink: '#ddd5cb',
-        inkSub: '#a69c93',
-        border: '#3b312f',
-        accent: '#a8363a',
-        accentSoft: 'rgba(168, 54, 58, 0.22)',
-    },
-    ivory: {
-        paper: '#f4f2ec',
-        sub: '#ebe6dc',
-        headerBg: '#ddd4c4',
-        headerText: '#221d1b',
-        ink: '#221d1b',
-        inkSub: '#655b55',
-        border: '#cfc6b8',
-        accent: '#8c2b2d',
-        accentSoft: 'rgba(140, 43, 45, 0.12)',
-    },
-    jade: {
-        paper: '#e6ece7',
-        sub: '#dce5de',
-        headerBg: '#56705d',
-        headerText: '#f3f7f4',
-        ink: '#232b25',
-        inkSub: '#536458',
-        border: '#b8cbbd',
-        accent: '#4c6f59',
-        accentSoft: 'rgba(76, 111, 89, 0.14)',
-    },
-};
-
-function parseRgba(colorStr) {
-    if (!colorStr) return null;
-    const m = colorStr.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/i);
-    if (!m) return null;
-    const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
-    const a = m[4] !== undefined ? Number(m[4]) : 1;
-    if (a < 0.25) return null;
-    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
-    const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
-    return { r, g, b, a, lum, sat };
-}
-
-function classifyIframeElements(doc) {
-    const win = doc.defaultView || window;
-    const selector = 'body, div, header, section, main, article, footer, nav, button, table, thead, tbody, tr, td, th, details, summary, aside';
-    doc.querySelectorAll(selector).forEach(el => {
-        const cs = win.getComputedStyle(el);
-        const bg = parseRgba(cs.backgroundColor);
-        const hasGrad = (cs.backgroundImage || '').includes('gradient');
-        if (!bg && !hasGrad) return;
-
-        const rect = el.getBoundingClientRect();
-        const txt = (el.textContent || '').trim();
-        const cls = `${el.className || ''} ${el.id || ''}`.toLowerCase();
-        const isTopHeader = rect.top < 56 && el.offsetHeight >= 24 && el.offsetHeight <= 104 && el.offsetWidth > 120;
-        const looksLikeHeader = isTopHeader || /head|header|title-bar|banner|top-bar/.test(cls);
-        const isBottomStrip = !looksLikeHeader && rect.top > 100 && el.offsetHeight > 0 && el.offsetHeight < 58 && el.offsetWidth > 140;
-
-        if (el.tagName === 'BUTTON' || (txt.length === 1 && SEAL_TO_SKIN[txt])) {
-            el.dataset.syRole = 'btn';
-        } else if (looksLikeHeader && (hasGrad || (bg && bg.lum < 175))) {
-            el.dataset.syRole = 'header';
-        } else if (isBottomStrip) {
-            el.dataset.syRole = 'strip';
-        } else if (bg && bg.lum >= 145) {
-            el.dataset.syRole = (el === doc.body || el.parentElement === doc.body) ? 'paper' : 'sub';
-        } else if (bg && bg.lum < 145) {
-            el.dataset.syRole = looksLikeHeader ? 'header' : 'paper';
-        } else {
-            el.dataset.syRole = 'paper';
-        }
-    });
-}
-
-function bindNativeSealSync(iframe, doc) {
-    if (doc.documentElement.dataset.sySealHooked === '1') return;
-    doc.documentElement.dataset.sySealHooked = '1';
-
-    doc.addEventListener('click', (e) => {
-        const btn = e.target?.closest?.('button, [role="button"], .theme-btn, .seal-btn, div, span');
-        if (!btn) return;
-        const beforeTxt = (btn.textContent || '').trim();
-        if (!SEAL_TO_SKIN[beforeTxt]) return;
-
-        // 原卡自带按钮只有「隐/杀」两态，这里强制按三套皮肤轮换：杀(墨刃残梅) -> 侠(素宣刃影) -> 隐(青玉烟雨)
-        const idx = SKINS.indexOf(settings.skin);
-        const nextSkin = SKINS[(idx + 1) % SKINS.length];
-        setTimeout(() => applySkin(nextSkin, true), 40);
-        setTimeout(() => applyThemeToIframe(iframe, nextSkin), 220);
-    }, true);
-}
-
-function paintRoleElement(el, role, p) {
-    if (role === 'header') {
-        el.style.setProperty('background', p.headerBg, 'important');
-        el.style.setProperty('background-color', p.headerBg, 'important');
-        el.style.setProperty('background-image', 'none', 'important');
-        el.style.setProperty('color', p.headerText, 'important');
-        el.style.setProperty('border-color', p.border, 'important');
-    } else if (role === 'paper') {
-        el.style.setProperty('background', p.paper, 'important');
-        el.style.setProperty('background-color', p.paper, 'important');
-        el.style.setProperty('background-image', 'none', 'important');
-        el.style.setProperty('color', p.ink, 'important');
-        el.style.setProperty('border-color', p.border, 'important');
-    } else if (role === 'sub') {
-        el.style.setProperty('background', p.sub, 'important');
-        el.style.setProperty('background-color', p.sub, 'important');
-        el.style.setProperty('background-image', 'none', 'important');
-        el.style.setProperty('color', p.ink, 'important');
-        el.style.setProperty('border-color', p.border, 'important');
-    } else if (role === 'strip') {
-        el.style.setProperty('background', 'transparent', 'important');
-        el.style.setProperty('background-color', 'transparent', 'important');
-        el.style.setProperty('background-image', 'none', 'important');
-        el.style.setProperty('color', p.accent, 'important');
-        el.style.setProperty('border-color', p.border, 'important');
-    } else if (role === 'btn') {
-        const inHeader = Boolean(el.closest('[data-sy-role="header"]'));
-        el.style.setProperty('background', p.accentSoft, 'important');
-        el.style.setProperty('color', inHeader ? p.headerText : p.ink, 'important');
-        el.style.setProperty('border-color', inHeader ? p.headerText : p.border, 'important');
-    }
-}
-
-function applyThemeToIframe(iframe, skin) {
-    iframe.setAttribute('data-sy-skin', skin);
-    iframe.classList.remove('sy-iframe-filter-sync');
-    const p = IFRAME_PALETTES[skin] || IFRAME_PALETTES.night;
-    try {
-        const doc = iframe.contentDocument;
-        if (!doc || !doc.head || !doc.body) return;
-
-        classifyIframeElements(doc);
-        bindNativeSealSync(iframe, doc);
-
-        // 同步状态栏内「杀/侠/隐」印章字样
-        doc.querySelectorAll('button, [role="button"], div, span').forEach(el => {
-            if (el.children.length === 0) {
-                const t = (el.textContent || '').trim();
-                if (SEAL_TO_SKIN[t]) {
-                    el.textContent = SKIN_SEALS[skin];
-                }
-            }
-        });
-
-        // 1. 按角色直接写内联 !important 压过原卡状态栏内部所有高权重选择器
-        doc.querySelectorAll('[data-sy-role]').forEach(el => {
-            paintRoleElement(el, el.dataset.syRole, p);
-        });
-
-        // 2. 二次兜底扫除：防止原卡切主题后残留任何绿色/亮白/粉红底色块
-        const win = doc.defaultView || window;
-        doc.querySelectorAll('*').forEach(el => {
-            if (/^(SCRIPT|STYLE|META|LINK|TITLE|HEAD|IMG|SVG|PATH|CIRCLE|RECT|LINE|INPUT|AUDIO|VIDEO)$/i.test(el.tagName)) return;
-            const cs = win.getComputedStyle(el);
-            const bg = parseRgba(cs.backgroundColor);
-            if (!bg) return;
-            const isGreenish = bg.g > bg.r + 8 && bg.g >= bg.b + 4;
-            const isPinkish = bg.r > bg.g + 16 && bg.b > bg.g + 6;
-            const isWrongBrightInNight = skin === 'night' && bg.lum > 140;
-            if ((skin !== 'jade' && isGreenish) || isPinkish || isWrongBrightInNight) {
-                const rect = el.getBoundingClientRect();
-                const isHdr = rect.top < 56 && el.offsetHeight >= 24 && el.offsetHeight <= 104 && bg.lum < 155;
-                const isStrp = !isHdr && rect.top > 100 && el.offsetHeight > 0 && el.offsetHeight < 58 && el.offsetWidth > 140;
-                const fallbackRole = isHdr ? 'header' : (isStrp ? 'strip' : 'paper');
-                el.dataset.syRole = fallbackRole;
-                paintRoleElement(el, fallbackRole, p);
-            }
-        });
-
-        let styleTag = doc.getElementById('sy-iframe-skin-sync');
-        if (!styleTag) {
-            styleTag = doc.createElement('style');
-            styleTag.id = 'sy-iframe-skin-sync';
-            doc.head.appendChild(styleTag);
-        }
-
-        // 标记大尺寸 SVG 波形，使其与 Canvas 波形一起随三套皮肤变色（不影响小播放图标）
-        doc.querySelectorAll('svg').forEach(svg => {
-            if (svg.getBoundingClientRect().width > 120) {
-                svg.dataset.syWave = '1';
-            }
-        });
-
-        const waveFilter = skin === 'night'
-            ? 'grayscale(1) sepia(1) hue-rotate(-48deg) saturate(2.1) brightness(0.58)'
-            : skin === 'ivory'
-                ? 'grayscale(1) sepia(0.85) hue-rotate(-36deg) saturate(1.25) brightness(0.95)'
-                : 'none';
-        const waveOpacity = skin === 'night' ? '0.72' : skin === 'ivory' ? '0.52' : '0.85';
-
-        // 兜底文字、边框、滑块与音乐波形颜色，彻底告别绿底残留与绿色波动
-        styleTag.textContent = `
-            html, body {
-                filter: none !important;
-                color: ${p.ink} !important;
-                transition: background-color 0.28s ease, color 0.28s ease !important;
-            }
-            [data-sy-role="header"] * {
-                color: ${p.headerText} !important;
-                border-color: ${p.headerText} !important;
-            }
-            [data-sy-role="paper"] *, [data-sy-role="sub"] * {
-                border-color: ${p.border} !important;
-            }
-            [data-sy-role="paper"] p, [data-sy-role="paper"] span, [data-sy-role="paper"] div,
-            [data-sy-role="sub"] p, [data-sy-role="sub"] span, [data-sy-role="sub"] div {
-                color: ${p.ink} !important;
-            }
-            [data-sy-role="strip"], [data-sy-role="strip"] * {
-                background: transparent !important;
-                background-image: none !important;
-                color: ${p.accent} !important;
-            }
-            [data-sy-role="header"] p, [data-sy-role="header"] span, [data-sy-role="header"] div, [data-sy-role="header"] button {
-                color: ${p.headerText} !important;
-            }
-            input[type="range"] {
-                accent-color: ${p.accent} !important;
-            }
-            canvas, svg[data-sy-wave="1"] {
-                filter: ${waveFilter} !important;
-                opacity: ${waveOpacity} !important;
-                transition: filter 0.28s ease, opacity 0.28s ease !important;
-            }
-            svg {
-                color: inherit !important;
-            }
-        `;
-
-        // 轻量监听状态栏/播放器内部类切换，切肤即时重绘不闪旧色
-        if (!iframe._syMutObs) {
-            let rafPending = false;
-            const obs = new MutationObserver(() => {
-                if (iframe._syPainting || rafPending || !shouldActivate()) return;
-                rafPending = true;
-                requestAnimationFrame(() => {
-                    rafPending = false;
-                    if (!shouldActivate()) return;
-                    iframe._syPainting = true;
-                    try {
-                        applyThemeToIframe(iframe, settings.skin || 'night');
-                    } finally {
-                        iframe._syPainting = false;
-                    }
-                });
-            });
-            obs.observe(doc.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
-            iframe._syMutObs = obs;
-        }
-    } catch (_) {}
-}
-
-function syncEmbeddedCardThemes(rootEl = document) {
-    const skin = settings.skin || 'night';
-    const mesTexts = rootEl?.classList?.contains('mes')
-        ? Array.from(rootEl.querySelectorAll('.mes_text'))
-        : rootEl?.classList?.contains('mes_text')
-            ? [rootEl]
-            : Array.from((rootEl || document).querySelectorAll('#chat .mes .mes_text'));
-
-    mesTexts.forEach(mesText => {
-        mesText.querySelectorAll('iframe').forEach(iframe => {
-            iframe._syPainting = true;
-            try {
-                applyThemeToIframe(iframe, skin);
-            } finally {
-                iframe._syPainting = false;
-            }
-            if (!iframe.dataset.syLoadBound) {
-                iframe.dataset.syLoadBound = '1';
-                iframe.addEventListener('load', () => {
-                    if (!shouldActivate()) return;
-                    iframe._syPainting = true;
-                    try {
-                        applyThemeToIframe(iframe, settings.skin || 'night');
-                    } finally {
-                        iframe._syPainting = false;
-                    }
-                });
-            }
-        });
-    });
-}
-
-function clearEmbeddedCardThemes() {
-    document.querySelectorAll('#chat .mes .mes_text iframe').forEach(iframe => {
-        iframe.classList.remove('sy-iframe-filter-sync');
-        if (iframe._syMutObs) {
-            try { iframe._syMutObs.disconnect(); } catch (_) {}
-            delete iframe._syMutObs;
-        }
-        try {
-            const doc = iframe.contentDocument;
-            if (!doc) return;
-            const styleTag = doc.getElementById('sy-iframe-skin-sync');
-            if (styleTag) styleTag.remove();
-            doc.querySelectorAll('[data-sy-role]').forEach(el => {
-                el.style.removeProperty('background');
-                el.style.removeProperty('background-color');
-                el.style.removeProperty('background-image');
-                el.style.removeProperty('color');
-                el.style.removeProperty('border-color');
-                delete el.dataset.syRole;
-            });
-            doc.querySelectorAll('[data-sy-wave]').forEach(el => delete el.dataset.syWave);
-        } catch (_) {}
-    });
-}
-
-function applySkin(skin, shouldSave = true) {
+function applySkin(skin, context) {
     settings.skin = SKINS.includes(skin) ? skin : 'night';
     document.documentElement.setAttribute('data-suiying-skin', settings.skin);
-    applyRootThemeVars(settings.skin);
     weatherEngine.setSkin(settings.skin);
-    syncEmbeddedCardThemes();
-    syncNightDrawerInlineFix();
+    syncAllStatusBars(settings.skin);
 
     const skinSelect = document.getElementById('suiying_skin');
     if (skinSelect) skinSelect.value = settings.skin;
+    const skinPill = document.getElementById('suiying-skin-pill');
+    if (skinPill) skinPill.textContent = SKIN_LABELS[settings.skin];
 
-    if (shouldSave) saveSettings();
+    if (context) saveSettings(context);
 }
 
-function applyCalligraphy(cal, shouldSave = true) {
-    settings.calligraphy = CALLIGRAPHIES.includes(cal) ? cal : 'shaonian';
-    document.documentElement.setAttribute('data-suiying-calligraphy', settings.calligraphy);
-    const sel = document.getElementById('suiying_calligraphy');
-    if (sel) sel.value = settings.calligraphy;
-    if (shouldSave) saveSettings();
-}
-
-function cycleSkin() {
+function cycleSkin(context) {
     const idx = SKINS.indexOf(settings.skin);
     const next = SKINS[(idx + 1) % SKINS.length];
-    applySkin(next, true);
+    applySkin(next, context);
     if (window.toastr) window.toastr.info(`已切换画卷皮肤：${SKIN_LABELS[next]}`);
 }
 
-function getLatestAiMessageText() {
-    const context = getContext();
+function getLatestAiMessageText(context) {
     const chat = context?.chat;
     if (!Array.isArray(chat) || chat.length === 0) return '';
     for (let i = chat.length - 1; i >= 0; i--) {
-        if (chat[i] && !chat[i].is_user && chat[i].mes) return chat[i].mes;
+        if (chat[i] && !chat[i].is_user && chat[i].mes) {
+            return chat[i].mes;
+        }
     }
     return chat[chat.length - 1]?.mes || '';
 }
 
-function refreshWeather() {
-    if (!shouldActivate()) {
+function refreshWeather(context) {
+    if (!shouldActivate(context)) {
         weatherEngine.stop();
         return;
     }
@@ -743,7 +109,7 @@ function refreshWeather() {
 
     let target = settings.weatherMode;
     if (target === 'auto') {
-        target = detectWeatherFromText(getLatestAiMessageText());
+        target = detectWeatherFromText(getLatestAiMessageText(context));
     }
     weatherEngine.start(target);
 
@@ -754,29 +120,47 @@ function refreshWeather() {
     }
 }
 
-function ensureFloatBar() {
+function ensureFloatBar(context) {
     if (floatBarEl) return;
     const bar = document.createElement('div');
     bar.id = 'suiying-float-bar';
 
+    // 皮肤快捷切换
+    const skinPill = document.createElement('div');
+    skinPill.className = 'sy-float-pill';
+    skinPill.id = 'suiying-skin-pill';
+    skinPill.title = '点击轮切画卷皮肤：墨刃残梅 / 素宣刃影 / 青玉烟雨';
+    skinPill.textContent = SKIN_LABELS[settings.skin];
+    skinPill.addEventListener('click', () => cycleSkin(context));
+    bar.appendChild(skinPill);
+
+    // 天象快捷切换
     const weatherPill = document.createElement('div');
     weatherPill.className = 'sy-float-pill';
     weatherPill.id = 'suiying-weather-pill';
+    weatherPill.title = '点击切换飘落天象（自动感应 / 雨 / 雪 / 风沙 / 秋叶 / 落梅 / 墨雾 / 关闭）';
     weatherPill.textContent = '感·墨雾';
     weatherPill.addEventListener('click', () => {
         const idx = WEATHER_ORDER.indexOf(settings.weatherMode);
         settings.weatherMode = WEATHER_ORDER[(idx + 1) % WEATHER_ORDER.length];
-        saveSettings();
-        refreshWeather();
+        const select = document.getElementById('suiying_weather_mode');
+        if (select) select.value = settings.weatherMode;
+        saveSettings(context);
+        refreshWeather(context);
     });
     bar.appendChild(weatherPill);
 
+    // 19 开场白卷宗入口
     const hallPill = document.createElement('div');
-    hallPill.className = 'sy-mini-scroll-btn';
+    hallPill.className = 'sy-float-pill';
     hallPill.id = 'suiying-hall-pill';
-    hallPill.innerHTML = '<span class="sy-closed-cap"></span><span class="sy-closed-body"><span class="sy-closed-tie"></span></span><span class="sy-closed-cap"></span>';
-    hallPill.addEventListener('click', () => openBaixiaoge(getContext()));
+    hallPill.title = '打开《碎影江湖》19 开场白卷宗（自动联动世界书）';
+    hallPill.textContent = '卷宗';
+    hallPill.addEventListener('click', () => openOpeningHall(context));
     bar.appendChild(hallPill);
+
+    // 全局悬浮 BGM 玉佩
+    bar.appendChild(bgmPlayer.createPillElement());
 
     document.body.appendChild(bar);
     floatBarEl = bar;
@@ -785,60 +169,46 @@ function ensureFloatBar() {
 function updateFloatBarVisibility(active) {
     if (!floatBarEl) return;
     floatBarEl.style.display = active ? 'flex' : 'none';
+    const bgmEl = document.getElementById('suiying-bgm-pill');
     const hallEl = document.getElementById('suiying-hall-pill');
-    const showBaixiao = Boolean(active && settings.hallEnabled && isSuiyingCharacter());
-    if (hallEl) hallEl.style.display = showBaixiao ? 'inline-flex' : 'none';
+    if (bgmEl) bgmEl.style.display = settings.bgmEnabled ? 'inline-flex' : 'none';
+    if (hallEl) hallEl.style.display = settings.hallEnabled ? 'inline-flex' : 'none';
 }
 
-function processSingleMessage(mesEl, rawText) {
-    if (!mesEl || !rawText) return;
-    // 保留原卡原生播放器与状态栏，仅通过 syncEmbeddedCardThemes 做三套皮肤色彩适配
-    syncEmbeddedCardThemes(mesEl);
-}
-
-function processAllMessages() {
-    if (!shouldActivate()) return;
-    const context = getContext();
+function processAllMessages(context) {
+    if (!shouldActivate(context) || !settings.statusbarEnabled) return;
     const chat = context?.chat;
     if (!Array.isArray(chat)) return;
 
     document.querySelectorAll('#chat .mes').forEach(mesEl => {
         const mesId = Number(mesEl.getAttribute('mesid'));
         if (Number.isNaN(mesId) || !chat[mesId]) return;
-        processSingleMessage(mesEl, chat[mesId].mes);
+        renderStatusBarInMessage(mesEl, chat[mesId].mes, settings.skin, () => cycleSkin(context));
     });
-    syncEmbeddedCardThemes();
 }
 
-function syncExtensionState() {
-    const active = shouldActivate();
+function syncExtensionState(context) {
+    const active = shouldActivate(context);
     document.body.classList.toggle('suiying-active', active);
-    document.body.classList.toggle('suiying-custom-bg', active && Boolean(settings.customBgEnabled));
-    syncNativeCssOverride(active);
-    syncInputPlaceholder(active);
 
     if (active) {
-        ensureThemeIsolationObservers();
         initDynamicAssets();
-        ensureFloatBar();
-        applySkin(settings.skin, false);
-        applyCalligraphy(settings.calligraphy, false);
+        ensureFloatBar(context);
+        applySkin(settings.skin, null);
         updateFloatBarVisibility(true);
-        refreshWeather();
-        syncHomeStage(true);
-        processAllMessages();
-        syncNightDrawerInlineFix();
+        refreshWeather(context);
+        processAllMessages(context);
+        if (settings.bgmEnabled) {
+            bgmPlayer.syncFromText(getLatestAiMessageText(context));
+        }
     } else {
         weatherEngine.stop();
-        restoreRootThemeVars();
-        restoreDrawerInlineFix();
-        clearEmbeddedCardThemes();
-        syncHomeStage(false);
+        bgmPlayer.stop();
         updateFloatBarVisibility(false);
     }
 }
 
-async function mountSettingsPanel() {
+async function mountSettingsPanel(context) {
     const container = document.getElementById('extensions_settings2') || document.getElementById('extensions_settings');
     if (!container || document.querySelector('.suiying-settings-drawer')) return;
 
@@ -853,29 +223,24 @@ async function mountSettingsPanel() {
             el.checked = Boolean(settings[key]);
             el.addEventListener('change', () => {
                 settings[key] = el.checked;
-                saveSettings();
+                saveSettings(context);
                 if (after) after();
             });
         };
 
-        bindCheckbox('suiying_enabled', 'enabled', () => syncExtensionState());
-        bindCheckbox('suiying_only_char', 'onlyForSuiying', () => syncExtensionState());
-        bindCheckbox('suiying_override_native_css', 'overrideNativeCss', () => syncExtensionState());
-        bindCheckbox('suiying_custom_bg', 'customBgEnabled', () => syncExtensionState());
-        bindCheckbox('suiying_statusbar_enabled', 'statusbarEnabled', () => syncExtensionState());
-        bindCheckbox('suiying_bgm_enabled', 'bgmEnabled', () => syncExtensionState());
-        bindCheckbox('suiying_hall_enabled', 'hallEnabled', () => updateFloatBarVisibility(shouldActivate()));
+        bindCheckbox('suiying_enabled', 'enabled', () => syncExtensionState(context));
+        bindCheckbox('suiying_only_char', 'onlyForSuiying', () => syncExtensionState(context));
+        bindCheckbox('suiying_statusbar_enabled', 'statusbarEnabled', () => syncExtensionState(context));
+        bindCheckbox('suiying_bgm_enabled', 'bgmEnabled', () => {
+            if (!settings.bgmEnabled) bgmPlayer.stop();
+            updateFloatBarVisibility(shouldActivate(context));
+        });
+        bindCheckbox('suiying_hall_enabled', 'hallEnabled', () => updateFloatBarVisibility(shouldActivate(context)));
 
         const skinSel = document.getElementById('suiying_skin');
         if (skinSel) {
             skinSel.value = settings.skin;
-            skinSel.addEventListener('change', () => applySkin(skinSel.value, true));
-        }
-
-        const calSel = document.getElementById('suiying_calligraphy');
-        if (calSel) {
-            calSel.value = settings.calligraphy;
-            calSel.addEventListener('change', () => applyCalligraphy(calSel.value, true));
+            skinSel.addEventListener('change', () => applySkin(skinSel.value, context));
         }
 
         const wSel = document.getElementById('suiying_weather_mode');
@@ -883,8 +248,8 @@ async function mountSettingsPanel() {
             wSel.value = settings.weatherMode;
             wSel.addEventListener('change', () => {
                 settings.weatherMode = wSel.value;
-                saveSettings();
-                refreshWeather();
+                saveSettings(context);
+                refreshWeather(context);
             });
         }
 
@@ -897,14 +262,14 @@ async function mountSettingsPanel() {
             dRange.addEventListener('input', () => {
                 settings.weatherDensity = Number(dRange.value);
                 if (dVal) dVal.textContent = densityLabel(settings.weatherDensity);
-                saveSettings();
-                refreshWeather();
+                saveSettings(context);
+                refreshWeather(context);
             });
         }
 
         const hallBtn = document.getElementById('suiying_open_hall_btn');
         if (hallBtn) {
-            hallBtn.addEventListener('click', () => openBaixiaoge(getContext()));
+            hallBtn.addEventListener('click', () => openOpeningHall(context));
         }
     } catch (err) {
         console.error('[碎影江湖插件] 加载设置面板失败：', err);
@@ -918,69 +283,31 @@ function initExtension() {
         return;
     }
 
-    loadSettings();
-    mountSettingsPanel();
-    syncExtensionState();
-
-    setTimeout(() => syncExtensionState(), 600);
-    setTimeout(() => syncExtensionState(), 1600);
-    setTimeout(() => { syncHomeStage(shouldActivate()); syncNightDrawerInlineFix(); }, 3000);
-
-    // 点击顶栏或抽屉内部标签/折叠项时同步清理杂色胶囊与渐变条
-    if (!document.body.dataset.syDrawerSyncBound) {
-        document.body.dataset.syDrawerSyncBound = '1';
-        let drawerFixTimer = null;
-        document.addEventListener('click', (e) => {
-            if (!shouldActivate()) return;
-            if (e.target.closest('#top-settings-holder, .drawer-content, .popup, dialog.popup, #rm_extensions_block')) {
-                clearTimeout(drawerFixTimer);
-                drawerFixTimer = setTimeout(() => syncNightDrawerInlineFix(), 220);
-            }
-        }, true);
-    }
-
-    // 监听 #chat 子节点变化，确保退回主页面时立刻挂载策马动态画卷
-    const chatNode = document.getElementById('chat');
-    if (chatNode && !chatNode.dataset.syHomeObs) {
-        chatNode.dataset.syHomeObs = '1';
-        let homeTimer = null;
-        const obs = new MutationObserver(() => {
-            if (homeTimer) return;
-            homeTimer = setTimeout(() => {
-                homeTimer = null;
-                if (shouldActivate()) syncHomeStage(true);
-            }, 220);
-        });
-        obs.observe(chatNode, { childList: true });
-    }
+    loadSettings(context);
+    mountSettingsPanel(context);
+    syncExtensionState(context);
 
     const { eventSource, event_types } = context;
     if (eventSource && event_types) {
-        if (event_types.APP_READY) {
-            eventSource.on(event_types.APP_READY, () => {
-                loadSettings();
-                syncExtensionState();
-            });
-        }
-        if (event_types.CHAT_CHANGED) {
-            eventSource.on(event_types.CHAT_CHANGED, () => {
-                setTimeout(() => syncExtensionState(), 180);
-                setTimeout(() => syncEmbeddedCardThemes(), 800);
-            });
-        }
+        eventSource.on(event_types.CHAT_CHANGED, () => {
+            setTimeout(() => syncExtensionState(context), 120);
+        });
 
         const onMessageUpdated = (mesId) => {
-            if (!shouldActivate()) return;
-            syncHomeStage(true);
-            const freshCtx = getContext();
-            const chat = freshCtx?.chat;
-            if (typeof mesId === 'number' && chat?.[mesId]) {
+            if (!shouldActivate(context)) return;
+            const chat = context.chat;
+            if (settings.statusbarEnabled && typeof mesId === 'number' && chat?.[mesId]) {
                 const mesEl = document.querySelector(`#chat .mes[mesid="${mesId}"]`);
-                if (mesEl) processSingleMessage(mesEl, chat[mesId].mes);
+                if (mesEl) {
+                    renderStatusBarInMessage(mesEl, chat[mesId].mes, settings.skin, () => cycleSkin(context));
+                }
             } else {
-                processAllMessages();
+                processAllMessages(context);
             }
-            refreshWeather();
+            refreshWeather(context);
+            if (settings.bgmEnabled) {
+                bgmPlayer.syncFromText(getLatestAiMessageText(context));
+            }
         };
 
         if (event_types.CHARACTER_MESSAGE_RENDERED) {
