@@ -110,64 +110,83 @@ function processToDataURL(img, sx, sy, sw, sh, mode = 'ink') {
     return canvas.toDataURL('image/png');
 }
 
+const processedVars = new Set();
+
 async function processSingleAsset(filename, cssVar, mode = 'ink') {
+    if (processedVars.has(cssVar)) return true;
     try {
         const img = await loadImage(`${BASE_URL}${filename}`);
         const url = processToDataURL(img, 0, 0, img.naturalWidth, img.naturalHeight, mode);
         document.documentElement.style.setProperty(cssVar, `url("${url}")`);
+        processedVars.add(cssVar);
+        return true;
     } catch (err) {
         console.warn(`[碎影江湖] 加载素材失败: ${filename}`, err);
+        return false;
     }
 }
 
 let initialized = false;
+let initPromise = null;
 
 export async function initDynamicAssets() {
     if (initialized) return;
-    initialized = true;
+    if (initPromise) return initPromise;
     const root = document.documentElement;
 
-    // 并行抠图：遮罩、唯此间江湖年少、偏爱纵横天下、碎于雾中、左下角朱砂印与折扇、双鹤画框与亭台暗纹
-    await Promise.all([
-        processSingleAsset('raw-mask.jpg', '--sy-mask-url', 'mask'),
-        processSingleAsset('calligraphy-shaonian.png', '--sy-calligraphy-shaonian', 'color-ink'),
-        processSingleAsset('calligraphy-pianai.png', '--sy-calligraphy-pianai', 'color-ink'),
-        processSingleAsset('raw-calligraphy.jpg', '--sy-calligraphy-suiying', 'ink'),
-        processSingleAsset('icon-btn-seal.jpg', '--sy-btn-options-icon', 'color-ink'),
-        processSingleAsset('icon-btn-fan.jpg', '--sy-btn-ext-icon', 'color-ink'),
-        processSingleAsset('raw-frame-crane.jpg', '--sy-frame-crane', 'ink'),
-        processSingleAsset('pavilion-cranes.jpg', '--sy-pavilion-cranes', 'pavilion'),
-    ]);
+    initPromise = (async () => {
+        // 并行抠图：遮罩、唯此间江湖年少、偏爱纵横天下、碎于雾中、左下角朱砂印与折扇、双鹤画框与亭台暗纹
+        const results = await Promise.all([
+            processSingleAsset('raw-mask.jpg', '--sy-mask-url', 'mask'),
+            processSingleAsset('calligraphy-shaonian.png', '--sy-calligraphy-shaonian', 'color-ink'),
+            processSingleAsset('calligraphy-pianai.png', '--sy-calligraphy-pianai', 'color-ink'),
+            processSingleAsset('raw-calligraphy.jpg', '--sy-calligraphy-suiying', 'ink'),
+            processSingleAsset('icon-btn-seal.jpg', '--sy-btn-options-icon', 'color-ink'),
+            processSingleAsset('icon-btn-fan.jpg', '--sy-btn-ext-icon', 'color-ink'),
+            processSingleAsset('raw-frame-crane.jpg', '--sy-frame-crane', 'ink'),
+            processSingleAsset('pavilion-cranes.jpg', '--sy-pavilion-cranes', 'pavilion'),
+        ]);
+        let allOk = results.every(Boolean);
 
-    // 6 枚顶栏水墨小图标 (2行 × 3列自动裁切去白底)
-    try {
-        const iconImg = await loadImage(`${BASE_URL}raw-icons.jpg`);
-        const cw = Math.floor(iconImg.naturalWidth / 3);
-        const ch = Math.floor(iconImg.naturalHeight / 2);
-        const padX = Math.floor(cw * 0.12);
-        const padY = Math.floor(ch * 0.10);
+        // 6 枚顶栏水墨小图标 (2行 × 3列自动裁切去白底)
+        if (!processedVars.has('--sy-icon-moon')) {
+            try {
+                const iconImg = await loadImage(`${BASE_URL}raw-icons.jpg`);
+                const cw = Math.floor(iconImg.naturalWidth / 3);
+                const ch = Math.floor(iconImg.naturalHeight / 2);
+                const padX = Math.floor(cw * 0.12);
+                const padY = Math.floor(ch * 0.10);
 
-        const cells = [
-            { cssVar: '--sy-icon-plum', col: 0, row: 0 },
-            { cssVar: '--sy-icon-bamboo', col: 1, row: 0 },
-            { cssVar: '--sy-icon-sword', col: 2, row: 0 },
-            { cssVar: '--sy-icon-maple', col: 0, row: 1 },
-            { cssVar: '--sy-icon-seal', col: 1, row: 1 },
-            { cssVar: '--sy-icon-moon', col: 2, row: 1 },
-        ];
+                const cells = [
+                    { cssVar: '--sy-icon-plum', col: 0, row: 0 },
+                    { cssVar: '--sy-icon-bamboo', col: 1, row: 0 },
+                    { cssVar: '--sy-icon-sword', col: 2, row: 0 },
+                    { cssVar: '--sy-icon-maple', col: 0, row: 1 },
+                    { cssVar: '--sy-icon-seal', col: 1, row: 1 },
+                    { cssVar: '--sy-icon-moon', col: 2, row: 1 },
+                ];
 
-        for (const c of cells) {
-            const url = processToDataURL(
-                iconImg,
-                c.col * cw + padX,
-                c.row * ch + padY,
-                cw - padX * 2,
-                ch - padY * 2,
-                'ink'
-            );
-            root.style.setProperty(c.cssVar, `url("${url}")`);
+                for (const c of cells) {
+                    const url = processToDataURL(
+                        iconImg,
+                        c.col * cw + padX,
+                        c.row * ch + padY,
+                        cw - padX * 2,
+                        ch - padY * 2,
+                        'ink'
+                    );
+                    root.style.setProperty(c.cssVar, `url("${url}")`);
+                    processedVars.add(c.cssVar);
+                }
+            } catch (err) {
+                allOk = false;
+                console.warn('[碎影江湖] 加载水墨图标组失败', err);
+            }
         }
-    } catch (err) {
-        console.warn('[碎影江湖] 加载水墨图标组失败', err);
-    }
+
+        initialized = allOk;
+        initPromise = null;
+    })();
+
+    return initPromise;
 }

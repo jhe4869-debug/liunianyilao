@@ -21,6 +21,7 @@
 
 /* 皮肤 1：墨刃残梅 (夜间炭墨 · 直接接管酒馆底层 SmartTheme UI 变量) */
 :root[data-suiying-skin="night"] {
+    color-scheme: dark;
     --sy-page-bg: #0f0e10;
     --sy-page-bg-img: url('./assets/bg-night.jpg');
     --sy-paper-bg: #141315;
@@ -67,6 +68,7 @@
 
 /* 皮肤 2：素宣刃影 (日间冷白 · 直接接管酒馆底层 SmartTheme UI 变量) */
 :root[data-suiying-skin="ivory"] {
+    color-scheme: light;
     --sy-page-bg: #eae6de;
     --sy-page-bg-img: url('./assets/bg-ivory.jpg');
     --sy-paper-bg: #f4f2ec;
@@ -113,6 +115,7 @@
 
 /* 皮肤 3：青玉烟雨 (日间宋瓷青釉 · 直接接管酒馆底层 SmartTheme UI 变量) */
 :root[data-suiying-skin="jade"] {
+    color-scheme: light;
     --sy-page-bg: #dce5de;
     --sy-page-bg-img: url('./assets/bg-jade.jpg');
     --sy-paper-bg: #e6ece7;
@@ -285,9 +288,12 @@ body.suiying-active #rightNavDrawerIcon { background-image: var(--sy-icon-sword,
 
 /* ---------- 3. 消息主体：玉京秋三段式立轴 + 水墨双鹤画框头像 + 爱恨嗔痴题跋 ---------- */
 
-body.suiying-active .mes {
+body.suiying-active .mes,
+body.suiying-active.bubblechat .mes:not([is_user="true"]) {
     position: relative !important;
     overflow: visible !important;
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
     flex-direction: column !important;
     align-items: center !important;
     width: 100% !important;
@@ -313,6 +319,8 @@ body.suiying-active .mes {
 /* 玩家发言：保持舒朗原生高度，去头像外框，左侧朱砂界栏 + 四角折角 + 右下淡墨亭台 */
 body.suiying-active .mes[is_user="true"] {
     display: block !important;
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
     position: relative !important;
     overflow: visible !important;
     height: auto !important;
@@ -600,8 +608,22 @@ body.suiying-active .mes_text {
     line-height: 1.88 !important;
     letter-spacing: 0.35px !important;
     color: var(--sy-ink-main) !important;
+    max-width: 100% !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
     margin: 0 !important;
     padding: 0 !important;
+}
+body.suiying-active .mes_text pre {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    white-space: pre-wrap !important;
+}
+body.suiying-active .mes_text table {
+    display: block !important;
+    width: max-content !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
 }
 body.suiying-active .mes_text p:not(:last-child) { margin-bottom: 1.25em !important; }
 body.suiying-active .mes_text q {
@@ -1916,6 +1938,8 @@ body.suiying-active.suiying-is-home:not(.suiying-home-revealed) #chat {
 }
 
 #suiying-home-stage {
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
     width: 100%;
     max-width: 860px;
     margin: 0 auto 18px auto;
@@ -2056,6 +2080,8 @@ body.suiying-active.suiying-is-home:not(.suiying-home-revealed) #chat > *:not(#s
 }
 
 body.suiying-active.suiying-is-home.suiying-home-revealed #chat .welcomePanel {
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
     width: 100% !important;
     max-width: 836px !important;
     margin: 0 auto !important;
@@ -2106,19 +2132,34 @@ body.suiying-active #qr--bar {
     border: 1px solid var(--sy-frame-line) !important;
     border-bottom: none !important;
     border-radius: 0 !important;
+    visibility: hidden !important;
     opacity: 0 !important;
     pointer-events: none !important;
     transform: translateY(6px) !important;
-    transition: opacity 0.22s ease, transform 0.22s ease !important;
+    transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease !important;
 }
 
-body.suiying-active #form_sheld:hover #qr--bar,
-body.suiying-active #send_form:hover #qr--bar,
-body.suiying-active #qr--bar:hover,
-body.suiying-active #qr--bar:focus-within {
-    opacity: 1 !important;
-    pointer-events: auto !important;
-    transform: translateY(0) !important;
+/* 仅桌面鼠标端启用悬浮唤出，防止手机/TT 触屏点击输入框触发粘滞 hover 导致 QR 无法隐藏 */
+@media (hover: hover) and (pointer: fine) {
+    body.suiying-active #form_sheld:hover #qr--bar,
+    body.suiying-active #send_form:hover #qr--bar,
+    body.suiying-active #qr--bar:hover,
+    body.suiying-active #qr--bar:focus-within {
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        transform: translateY(0) !important;
+    }
+}
+
+/* 手机端 / TauriTavern 触屏端强制收起 QR 栏，杜绝误弹与占位 */
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+    body.suiying-active #qr--bar:not(.sy-qr-open) {
+        display: none !important;
+    }
+}
+body.suiying-active.suiying-is-tt #qr--bar:not(.sy-qr-open) {
+    display: none !important;
 }
 body.suiying-active #qr--bar .qr--buttons {
     border-color: var(--sy-frame-line) !important;
@@ -2195,33 +2236,73 @@ body.suiying-active #qr--bar .qr--button:hover {
     #suiying-float-bar { top: calc(42px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); }
 }
 
-/* ---------- 11. 三套皮肤统一透明轨道滚动条（彻底消除右侧黑边/白条） ---------- */
+@media (max-width: 390px) {
+    body.suiying-active .mes:not([is_user="true"]) .avatar { width: 132px !important; height: 132px !important; right: 54px !important; }
+    body.suiying-active .mes:not([is_user="true"]) .avatar::after { right: -32px; bottom: -46px; width: 78px; height: 110px; }
+}
 
-body.suiying-active,
-body.suiying-active #chat,
-body.suiying-active .drawer-content,
-body.suiying-active .popup,
-body.suiying-active .sy-bx-body {
-    scrollbar-width: thin;
-    scrollbar-color: var(--sy-frame-line) transparent;
+/* ---------- 11. 三套皮肤统一透明轨道滚动条（彻底消除桌面黑边与手机/TT 白条） ---------- */
+
+/* 仅 Firefox 使用标准滚动条属性，避免 Chromium 121+ / Android WebView 覆盖 ::-webkit-scrollbar 画出白色原生轨道 */
+@supports (-moz-appearance: none) {
+    body.suiying-active,
+    body.suiying-active #sheld,
+    body.suiying-active #chat,
+    body.suiying-active .drawer-content,
+    body.suiying-active .popup,
+    body.suiying-active .sy-bx-body {
+        scrollbar-width: thin;
+        scrollbar-color: var(--sy-frame-line) transparent;
+    }
 }
 body.suiying-active ::-webkit-scrollbar,
+body.suiying-active #sheld::-webkit-scrollbar,
 body.suiying-active #chat::-webkit-scrollbar {
-    width: 5px;
-    height: 5px;
+    width: 5px !important;
+    height: 5px !important;
     background: transparent !important;
 }
 body.suiying-active ::-webkit-scrollbar-track,
-body.suiying-active #chat::-webkit-scrollbar-track {
+body.suiying-active #sheld::-webkit-scrollbar-track,
+body.suiying-active #chat::-webkit-scrollbar-track,
+body.suiying-active ::-webkit-scrollbar-corner {
     background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
 }
 body.suiying-active ::-webkit-scrollbar-thumb,
+body.suiying-active #sheld::-webkit-scrollbar-thumb,
 body.suiying-active #chat::-webkit-scrollbar-thumb {
-    background: var(--sy-frame-line);
-    border-radius: 0;
+    background: var(--sy-frame-line) !important;
+    border-radius: 0 !important;
 }
 body.suiying-active ::-webkit-scrollbar-thumb:hover {
-    background: var(--sy-accent);
+    background: var(--sy-accent) !important;
+}
+
+/* 手机端 / 触屏端完全隐藏滚动条，彻底消灭右侧白边 */
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+    html,
+    body.suiying-active,
+    body.suiying-active #sheld,
+    body.suiying-active #chat,
+    body.suiying-active .drawer-content,
+    body.suiying-active .popup,
+    body.suiying-active .sy-bx-body {
+        scrollbar-width: none !important;
+        -ms-overflow-style: none !important;
+    }
+    html::-webkit-scrollbar,
+    body.suiying-active::-webkit-scrollbar,
+    body.suiying-active ::-webkit-scrollbar,
+    body.suiying-active #sheld::-webkit-scrollbar,
+    body.suiying-active #chat::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+        background: transparent !important;
+    }
 }
 
 /* ---------- 12. TauriTavern（TT 酒馆）专属隔离适配（原版电脑端不触发） ---------- */
@@ -2230,6 +2311,21 @@ body.suiying-active.suiying-is-tt #suiying-float-bar {
     top: calc(44px + env(safe-area-inset-top, 0px));
     right: calc(10px + env(safe-area-inset-right, 0px));
 }
+body.suiying-active.suiying-is-tt,
+body.suiying-active.suiying-is-tt #sheld,
+body.suiying-active.suiying-is-tt #chat,
+body.suiying-active.suiying-is-tt .drawer-content,
+body.suiying-active.suiying-is-tt .popup,
+body.suiying-active.suiying-is-tt .sy-bx-body {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+body.suiying-active.suiying-is-tt::-webkit-scrollbar,
+body.suiying-active.suiying-is-tt ::-webkit-scrollbar,
+body.suiying-active.suiying-is-tt #sheld::-webkit-scrollbar,
 body.suiying-active.suiying-is-tt #chat::-webkit-scrollbar {
-    width: 4px;
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
 }

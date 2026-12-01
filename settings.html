@@ -1,81 +1,31 @@
 <div class="suiying-settings-drawer">
     <div class="inline-drawer">
         <div class="inline-drawer-toggle inline-drawer-header">
-            <b>碎影江湖 · 画卷主题与沉浸插件</b>
+            <b>天地风尘三尺剑</b>
             <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
         </div>
         <div class="inline-drawer-content">
             <div class="suiying-setting-row">
                 <label class="checkbox_label" for="suiying_enabled">
                     <input id="suiying_enabled" type="checkbox" />
-                    <span>启用《碎影江湖》主题与功能</span>
+                    <span>启用</span>
                 </label>
             </div>
-
-            <div class="suiying-setting-row">
-                <label class="checkbox_label" for="suiying_only_char">
-                    <input id="suiying_only_char" type="checkbox" />
-                    <span>仅在当前角色为「碎影江湖」时自动生效（不污染其他卡）</span>
-                </label>
-            </div>
-
-            <hr class="sysHR" />
 
             <div class="suiying-setting-block">
-                <label for="suiying_skin"><b>画卷皮肤（一骨三皮）</b></label>
+                <label for="suiying_skin"><b>画卷皮肤：</b></label>
                 <select id="suiying_skin" class="text_pole">
-                    <option value="night">墨刃残梅（夜间炭墨）</option>
-                    <option value="ivory">素宣刃影（日间冷白）</option>
-                    <option value="jade">青玉烟雨（日间青釉）</option>
-                </select>
-            </div>
-
-            <div class="suiying-setting-block">
-                <label for="suiying_weather_mode"><b>动态天象飘落模式</b></label>
-                <select id="suiying_weather_mode" class="text_pole">
-                    <option value="auto">随剧情感应（自动读取 &lt;天气&gt; / &lt;地点&gt;）</option>
-                    <option value="rain">手动锁定 · 细雨 / 暴雨</option>
-                    <option value="snow">手动锁定 · 北境飞雪</option>
-                    <option value="sand">手动锁定 · 大漠风沙</option>
-                    <option value="leaves">手动锁定 · 秋叶红枫</option>
-                    <option value="petals">手动锁定 · 落梅花瓣</option>
-                    <option value="mist">手动锁定 · 幽谷墨雾</option>
-                    <option value="off">静谧关闭</option>
+                    <option value="night">墨刃残梅（夜间）</option>
+                    <option value="ivory">素宣刃影（日间）</option>
+                    <option value="jade">青玉烟雨（青釉）</option>
                 </select>
             </div>
 
             <div class="suiying-setting-block">
                 <label for="suiying_weather_density">
-                    <b>天象粒子浓度：</b><span id="suiying_weather_density_val">中</span>
+                    <b>天象浓度：</b><span id="suiying_weather_density_val">中</span>
                 </label>
                 <input id="suiying_weather_density" type="range" min="0.5" max="1.5" step="0.25" value="1" />
-            </div>
-
-            <hr class="sysHR" />
-
-            <div class="suiying-setting-row">
-                <label class="checkbox_label" for="suiying_statusbar_enabled">
-                    <input id="suiying_statusbar_enabled" type="checkbox" />
-                    <span>原生接管原卡状态栏（无痕融底 + 竖排诗句 + 点印章切皮肤）</span>
-                </label>
-            </div>
-
-            <div class="suiying-setting-row">
-                <label class="checkbox_label" for="suiying_bgm_enabled">
-                    <input id="suiying_bgm_enabled" type="checkbox" />
-                    <span>全局常驻悬浮 BGM 玉佩（翻楼不断音）</span>
-                </label>
-            </div>
-
-            <div class="suiying-setting-row">
-                <label class="checkbox_label" for="suiying_hall_enabled">
-                    <input id="suiying_hall_enabled" type="checkbox" />
-                    <span>启用 19 开场白卷宗大厅（自动联动世界书条目）</span>
-                </label>
-            </div>
-
-            <div class="suiying-setting-actions">
-                <div id="suiying_open_hall_btn" class="menu_button">打开江湖开局卷宗 (19线)</div>
             </div>
         </div>
     </div>

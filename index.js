@@ -27,8 +27,6 @@ const DEFAULT_SETTINGS = {
     calligraphy: 'shaonian',
     weatherMode: 'auto',
     weatherDensity: 1,
-    statusbarEnabled: true,
-    bgmEnabled: true,
     hallEnabled: true,
 };
 
@@ -301,9 +299,10 @@ function syncInputPlaceholder(active) {
 function syncNightDrawerInlineFix() {
     if (!shouldActivate()) return;
     const isNight = settings.skin === 'night';
-    const panels = document.querySelectorAll(
-        '#left-nav-panel, #Backgrounds, #WorldInfo, #rm_extensions_block, #PersonaManagement, #user-settings-block, #sys-settings-drawer, #advanced-formatting-drawer, dialog.popup, .popup'
-    );
+    const panels = Array.from(document.querySelectorAll(
+        '.drawer-content.openDrawer, dialog.popup[open], .popup'
+    )).filter(p => window.getComputedStyle(p).display !== 'none');
+    if (panels.length === 0) return;
     panels.forEach(panel => {
         panel.querySelectorAll('div, li, header, section, summary, details').forEach(el => {
             if (
@@ -452,6 +451,7 @@ function classifyIframeElements(doc) {
     const win = doc.defaultView || window;
     const selector = 'body, div, header, section, main, article, footer, nav, button, table, thead, tbody, tr, td, th, details, summary, aside';
     doc.querySelectorAll(selector).forEach(el => {
+        if (el.dataset.syRole) return;
         const cs = win.getComputedStyle(el);
         const bg = parseRgba(cs.backgroundColor);
         const hasGrad = (cs.backgroundImage || '').includes('gradient');
@@ -493,8 +493,8 @@ function bindNativeSealSync(iframe, doc) {
         // 原卡自带按钮只有「隐/杀」两态，这里强制按三套皮肤轮换：杀(墨刃残梅) -> 侠(素宣刃影) -> 隐(青玉烟雨)
         const idx = SKINS.indexOf(settings.skin);
         const nextSkin = SKINS[(idx + 1) % SKINS.length];
-        setTimeout(() => applySkin(nextSkin, true), 40);
-        setTimeout(() => applyThemeToIframe(iframe, nextSkin), 220);
+        setTimeout(() => { if (shouldActivate()) applySkin(nextSkin, true); }, 40);
+        setTimeout(() => { if (iframe.isConnected && shouldActivate()) applyThemeToIframe(iframe, nextSkin); }, 220);
     }, true);
 }
 
@@ -903,6 +903,8 @@ function syncExtensionState() {
         syncNightDrawerInlineFix();
     } else {
         weatherEngine.stop();
+        document.documentElement.removeAttribute('data-suiying-skin');
+        document.documentElement.removeAttribute('data-suiying-calligraphy');
         restoreRootThemeVars();
         restoreDrawerInlineFix();
         clearEmbeddedCardThemes();

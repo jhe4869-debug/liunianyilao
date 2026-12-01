@@ -101,19 +101,6 @@ function previewText(text, max = 68) {
     return clean.length > max ? `${clean.slice(0, max)}…` : clean;
 }
 
-function countRegionStats(reg) {
-    let nodes = reg.locations.length;
-    let chars = 0;
-    reg.locations.forEach(l => {
-        nodes += (l.sublocations || []).length;
-        chars += (l.characters || []).length;
-        (l.sublocations || []).forEach(s => {
-            chars += (s.characters || []).length;
-        });
-    });
-    return { nodes, chars };
-}
-
 /**
  * 展开《百晓阁》天下舆图书卷
  * @param {object} context - SillyTavern.getContext()
