@@ -1932,7 +1932,8 @@ body.suiying-active.suiying-is-home #chat {
 }
 body.suiying-active.suiying-is-home:not(.suiying-home-revealed) #chat {
     justify-content: center !important;
-    min-height: calc(100vh - 96px) !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
     padding-top: 0 !important;
     padding-bottom: 0 !important;
 }
@@ -2150,31 +2151,47 @@ body.suiying-active.suiying-is-home #chat .recentChat:hover {
     }
 }
 
-/* 手机 / TT 端：由 #form_sheld 统一承接宣纸外框，QR 与 #send_form 融为一体、上下排布不溢出 */
+/* 手机 / TT 端：不增高输入栏；QR 嵌入框内上排（原天地风尘位置），天地风尘下移与折扇/递送水平对齐 */
 @media (hover: none), (pointer: coarse), (max-width: 768px) {
     body.suiying-active #form_sheld {
+        position: relative !important;
         background: var(--sy-paper-tint) !important;
         border: 1px solid var(--sy-frame-line) !important;
         box-shadow: 0 0 0 1.5px var(--sy-frame-white), 0 0 0 2.5px var(--sy-frame-line), 0 4px 16px var(--sy-frame-shadow) !important;
         border-radius: 0 !important;
     }
     body.suiying-active #qr--bar {
+        position: absolute !important;
+        top: 6px !important;
+        left: 44px !important;
+        right: 48px !important;
+        bottom: auto !important;
+        z-index: 6 !important;
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
         margin: 0 !important;
-        padding: 4px 8px 2px 8px !important;
-        max-width: 100% !important;
+        padding: 0 !important;
+        pointer-events: none !important;
     }
     body.suiying-active #qr--bar .qr--buttons {
+        display: flex !important;
         flex-wrap: nowrap !important;
+        justify-content: center !important;
+        align-items: center !important;
+        gap: 6px !important;
         overflow-x: auto !important;
         max-width: 100% !important;
         scrollbar-width: none !important;
+        pointer-events: auto !important;
     }
     body.suiying-active #qr--bar .qr--button {
         flex-shrink: 0 !important;
         white-space: nowrap !important;
+        padding: 2px 8px !important;
+        font-size: 11px !important;
+        line-height: 1.4 !important;
+        pointer-events: auto !important;
     }
     body.suiying-active #send_form {
         background: transparent !important;
@@ -2182,36 +2199,64 @@ body.suiying-active.suiying-is-home #chat .recentChat:hover {
         box-shadow: none !important;
         margin: 0 !important;
     }
+    body.suiying-active #send_textarea {
+        padding-top: 38px !important;
+        padding-bottom: 6px !important;
+        line-height: 1.45 !important;
+        min-height: 70px !important;
+    }
 }
 body.suiying-active.suiying-is-tt #form_sheld {
+    position: relative !important;
     background: var(--sy-paper-tint) !important;
     border: 1px solid var(--sy-frame-line) !important;
     box-shadow: 0 0 0 1.5px var(--sy-frame-white), 0 0 0 2.5px var(--sy-frame-line), 0 4px 16px var(--sy-frame-shadow) !important;
     border-radius: 0 !important;
 }
 body.suiying-active.suiying-is-tt #qr--bar {
+    position: absolute !important;
+    top: 6px !important;
+    left: 44px !important;
+    right: 48px !important;
+    bottom: auto !important;
+    z-index: 6 !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     margin: 0 !important;
-    padding: 4px 8px 2px 8px !important;
-    max-width: 100% !important;
+    padding: 0 !important;
+    pointer-events: none !important;
 }
 body.suiying-active.suiying-is-tt #qr--bar .qr--buttons {
+    display: flex !important;
     flex-wrap: nowrap !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 6px !important;
     overflow-x: auto !important;
     max-width: 100% !important;
     scrollbar-width: none !important;
+    pointer-events: auto !important;
 }
 body.suiying-active.suiying-is-tt #qr--bar .qr--button {
     flex-shrink: 0 !important;
     white-space: nowrap !important;
+    padding: 2px 8px !important;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+    pointer-events: auto !important;
 }
 body.suiying-active.suiying-is-tt #send_form {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     margin: 0 !important;
+}
+body.suiying-active.suiying-is-tt #send_textarea {
+    padding-top: 38px !important;
+    padding-bottom: 6px !important;
+    line-height: 1.45 !important;
+    min-height: 70px !important;
 }
 
 body.suiying-active #qr--bar .qr--buttons {
