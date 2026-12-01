@@ -2152,14 +2152,59 @@ body.suiying-active #qr--bar {
     }
 }
 
-/* 手机端 / TauriTavern 触屏端强制收起 QR 栏，杜绝误弹与占位 */
+/* 手机端 / TauriTavern 触屏端默认收起 QR 栏，点击输入框上沿小拉签展开/收起 */
+body.suiying-active #qr--bar.sy-qr-open {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: translateY(0) !important;
+    padding-bottom: 24px !important;
+}
+#suiying-qr-toggle {
+    display: none;
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    transform: translateX(-50%);
+    z-index: 42;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    height: 18px;
+    padding: 0 12px;
+    margin: 0;
+    background: var(--sy-paper-tint);
+    color: var(--sy-ink-sub);
+    border: 1px solid var(--sy-frame-line);
+    border-bottom: none;
+    border-radius: 0;
+    font-family: var(--sy-font-song);
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 -2px 8px var(--sy-frame-shadow);
+    transition: color 0.18s ease, border-color 0.18s ease;
+}
+#suiying-qr-toggle.is-open {
+    color: var(--sy-accent);
+    border-color: var(--sy-accent);
+}
 @media (hover: none), (pointer: coarse), (max-width: 768px) {
     body.suiying-active #qr--bar:not(.sy-qr-open) {
         display: none !important;
     }
+    body.suiying-active #suiying-qr-toggle:not([data-sy-empty="1"]) {
+        display: inline-flex;
+    }
 }
 body.suiying-active.suiying-is-tt #qr--bar:not(.sy-qr-open) {
     display: none !important;
+}
+body.suiying-active.suiying-is-tt #suiying-qr-toggle:not([data-sy-empty="1"]) {
+    display: inline-flex;
 }
 body.suiying-active #qr--bar .qr--buttons {
     border-color: var(--sy-frame-line) !important;
@@ -2205,7 +2250,9 @@ body.suiying-active #qr--bar .qr--button:hover {
 /* ---------- 10. 手机端自适应（自动切换 06 号雪雾红梅缠剑竖版壁纸） ---------- */
 
 @media (max-width: 720px) {
-    .sy-scroll-paper { flex-direction: column; }
+    #suiying-baixiao-overlay { padding: 8px; }
+    .sy-scroll-paper { flex-direction: column; width: calc(100vw - 44px); }
+    #suiying-baixiao-overlay.is-open .sy-scroll-paper { max-width: calc(100vw - 44px); }
     .sy-bx-cover { width: 100%; height: 110px; border-right: none; border-bottom: 1px solid var(--sy-frame-line); }
     .sy-bx-cover-inner { flex-direction: row; padding: 12px 16px; }
     .sy-bx-seal { writing-mode: horizontal-tb; letter-spacing: 3px; }
@@ -2221,6 +2268,7 @@ body.suiying-active #qr--bar .qr--button:hover {
     body.suiying-active.suiying-custom-bg #bg_custom,
     body.suiying-active.suiying-custom-bg {
         background-image: url('./assets/bg-mobile.jpg') !important;
+        background-attachment: scroll !important;
     }
     body.suiying-active .mes { padding: 190px 0 80px 0 !important; margin: 14px auto 38px auto !important; }
     body.suiying-active .mes[is_user="true"] { min-height: 136px !important; padding: 18px 16px 48px 16px !important; margin: 12px auto 20px auto !important; }

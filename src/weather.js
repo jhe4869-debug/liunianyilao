@@ -117,9 +117,15 @@ export class WeatherEngine {
 
     _resize() {
         if (!this.canvas || !this.ctx) return;
+        const nextW = window.innerWidth;
+        const nextH = window.innerHeight;
+        // 手机 / TT 弹起输入法时仅高度骤缩、宽度不变，跳过重绘避免画布闪烁清空
+        if (this.width > 0 && nextW === this.width && nextW <= 768 && nextH < this.height) {
+            return;
+        }
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        this.width = window.innerWidth;
-        this.height = window.innerHeight;
+        this.width = nextW;
+        this.height = nextH;
         this.canvas.width = this.width * dpr;
         this.canvas.height = this.height * dpr;
         this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

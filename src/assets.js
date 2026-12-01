@@ -10,7 +10,6 @@ const BASE_URL = new URL('../assets/', import.meta.url).href;
 function loadImage(url) {
     return new Promise((resolve, reject) => {
         const img = new Image();
-        img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
         img.onerror = reject;
         img.src = url;
