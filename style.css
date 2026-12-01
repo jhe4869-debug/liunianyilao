@@ -2152,59 +2152,60 @@ body.suiying-active #qr--bar {
     }
 }
 
-/* 手机端 / TauriTavern 触屏端默认收起 QR 栏，点击输入框上沿小拉签展开/收起 */
-body.suiying-active #qr--bar.sy-qr-open {
+/* 手机端 / TauriTavern 触屏端直接常驻显示单行 QR 栏，输入区紧凑下沉贴底 */
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+    body.suiying-active #qr--bar {
+        position: static !important;
+        left: auto !important;
+        right: auto !important;
+        bottom: auto !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 6px !important;
+        overflow-x: auto !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        transform: none !important;
+        padding: 5px 8px !important;
+        border-bottom: 1px dashed var(--sy-frame-line) !important;
+    }
+    body.suiying-active #qr--bar .qr--button {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+    }
+    body.suiying-active #send_textarea {
+        min-height: 38px !important;
+        padding-top: 8px !important;
+        padding-bottom: 6px !important;
+    }
+}
+body.suiying-active.suiying-is-tt #qr--bar {
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
     display: flex !important;
-    flex-wrap: wrap !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
     visibility: visible !important;
     opacity: 1 !important;
     pointer-events: auto !important;
-    transform: translateY(0) !important;
-    padding-bottom: 24px !important;
+    transform: none !important;
+    padding: 5px 8px !important;
+    border-bottom: 1px dashed var(--sy-frame-line) !important;
 }
-#suiying-qr-toggle {
-    display: none;
-    position: absolute;
-    left: 50%;
-    bottom: 100%;
-    transform: translateX(-50%);
-    z-index: 42;
-    align-items: center;
-    justify-content: center;
-    min-width: 48px;
-    height: 18px;
-    padding: 0 12px;
-    margin: 0;
-    background: var(--sy-paper-tint);
-    color: var(--sy-ink-sub);
-    border: 1px solid var(--sy-frame-line);
-    border-bottom: none;
-    border-radius: 0;
-    font-family: var(--sy-font-song);
-    font-size: 11px;
-    line-height: 1;
-    cursor: pointer;
-    user-select: none;
-    box-shadow: 0 -2px 8px var(--sy-frame-shadow);
-    transition: color 0.18s ease, border-color 0.18s ease;
+body.suiying-active.suiying-is-tt #qr--bar .qr--button {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
 }
-#suiying-qr-toggle.is-open {
-    color: var(--sy-accent);
-    border-color: var(--sy-accent);
-}
-@media (hover: none), (pointer: coarse), (max-width: 768px) {
-    body.suiying-active #qr--bar:not(.sy-qr-open) {
-        display: none !important;
-    }
-    body.suiying-active #suiying-qr-toggle:not([data-sy-empty="1"]) {
-        display: inline-flex;
-    }
-}
-body.suiying-active.suiying-is-tt #qr--bar:not(.sy-qr-open) {
-    display: none !important;
-}
-body.suiying-active.suiying-is-tt #suiying-qr-toggle:not([data-sy-empty="1"]) {
-    display: inline-flex;
+body.suiying-active.suiying-is-tt #send_textarea {
+    min-height: 38px !important;
+    padding-top: 8px !important;
+    padding-bottom: 6px !important;
 }
 body.suiying-active #qr--bar .qr--buttons {
     border-color: var(--sy-frame-line) !important;

@@ -293,74 +293,6 @@ function syncInputPlaceholder(active) {
     }
 }
 
-let qrOutsideClickBound = false;
-
-function syncMobileQrToggle(active) {
-    const formSheld = document.getElementById('form_sheld');
-    const existing = document.getElementById('suiying-qr-toggle');
-    const qrBar = document.getElementById('qr--bar');
-
-    if (!active || !formSheld) {
-        if (existing) existing.remove();
-        if (qrBar) qrBar.classList.remove('sy-qr-open');
-        if (formSheld?._syQrObs) {
-            try { formSheld._syQrObs.disconnect(); } catch (_) {}
-            delete formSheld._syQrObs;
-        }
-        return;
-    }
-
-    let btn = existing;
-    if (!btn) {
-        btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'suiying-qr-toggle';
-        btn.setAttribute('aria-label', '展开或收起快捷回复');
-        btn.textContent = '▴';
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const bar = document.getElementById('qr--bar');
-            if (!bar) return;
-            const opened = bar.classList.toggle('sy-qr-open');
-            btn.classList.toggle('is-open', opened);
-            btn.textContent = opened ? '▾' : '▴';
-        });
-        formSheld.appendChild(btn);
-    }
-
-    const refreshQrState = () => {
-        const bar = document.getElementById('qr--bar');
-        const hasButtons = Boolean(bar && bar.querySelector('.qr--button'));
-        btn.dataset.syEmpty = hasButtons ? '0' : '1';
-        if (!hasButtons && bar) {
-            bar.classList.remove('sy-qr-open');
-            btn.classList.remove('is-open');
-            btn.textContent = '▴';
-        }
-    };
-    refreshQrState();
-
-    if (!formSheld._syQrObs) {
-        const obs = new MutationObserver(() => refreshQrState());
-        obs.observe(formSheld, { childList: true, subtree: true });
-        formSheld._syQrObs = obs;
-    }
-
-    if (!qrOutsideClickBound) {
-        qrOutsideClickBound = true;
-        document.addEventListener('click', (e) => {
-            const bar = document.getElementById('qr--bar');
-            const toggle = document.getElementById('suiying-qr-toggle');
-            if (!bar || !bar.classList.contains('sy-qr-open')) return;
-            if (e.target?.closest?.('#form_sheld')) return;
-            bar.classList.remove('sy-qr-open');
-            if (toggle) {
-                toggle.classList.remove('is-open');
-                toggle.textContent = '▴';
-            }
-        });
-    }
-}
 
 /**
  * 全三套皮肤统一协调抽屉内第三方插件硬编码的白底胶囊、渐变条与杂色块
@@ -958,7 +890,6 @@ function syncExtensionState() {
     document.body.classList.toggle('suiying-is-tt', active && isTauriTavern());
     syncNativeCssOverride(active);
     syncInputPlaceholder(active);
-    syncMobileQrToggle(active);
 
     if (active) {
         ensureThemeIsolationObservers();
