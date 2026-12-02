@@ -479,6 +479,15 @@ body.suiying-active .mes:not([is_user="true"]) .avatar::after {
 :root[data-suiying-skin="night"] body.suiying-active .mes:not([is_user="true"]) .avatar::after {
     filter: invert(0.94) hue-rotate(180deg) opacity(0.92);
 }
+/* 日间两套皮肤：给黑墨书法叠加与各自宣纸同色的微弱留白护边（纸面上无痕，压在深色头像上字字清晰） */
+:root[data-suiying-skin="ivory"] body.suiying-active .mes:not([is_user="true"]) .avatar::before,
+:root[data-suiying-skin="ivory"] body.suiying-active .mes:not([is_user="true"]) .avatar::after {
+    filter: drop-shadow(0 0 1px rgba(246, 244, 238, 0.98)) drop-shadow(0 0 2.5px rgba(246, 244, 238, 0.95)) drop-shadow(0 0 5.5px rgba(246, 244, 238, 0.78)) opacity(0.96);
+}
+:root[data-suiying-skin="jade"] body.suiying-active .mes:not([is_user="true"]) .avatar::before,
+:root[data-suiying-skin="jade"] body.suiying-active .mes:not([is_user="true"]) .avatar::after {
+    filter: drop-shadow(0 0 1px rgba(236, 243, 238, 0.98)) drop-shadow(0 0 2.5px rgba(236, 243, 238, 0.95)) drop-shadow(0 0 5.5px rgba(236, 243, 238, 0.78)) opacity(0.96);
+}
 
 body.suiying-active .mes[is_user="true"] .mesAvatarWrapper {
     position: absolute !important;
@@ -2387,18 +2396,18 @@ body.suiying-active #qr--bar .qr--button:hover {
     body.suiying-active .mes[is_user="true"] .avatar { width: 42px !important; height: 42px !important; }
     body.suiying-active .mes[is_user="true"] .ch_name { min-height: 42px !important; padding-left: 54px !important; }
     body.suiying-active #chat { overflow-x: hidden !important; }
-    html body.suiying-active #chat .mes:not([is_user="true"]) .avatar { width: 126px !important; height: 126px !important; top: 30px !important; right: 14px !important; }
-    body.suiying-active .mes:not([is_user="true"]) .avatar::before { top: -30px; left: -40px; width: 76px; height: 166px; }
-    body.suiying-active .mes:not([is_user="true"]) .avatar::after { right: -8px; bottom: -42px; width: 74px; height: 104px; }
+    html body.suiying-active #chat .mes:not([is_user="true"]) .avatar { width: 120px !important; height: 120px !important; top: 30px !important; right: 28px !important; }
+    body.suiying-active .mes:not([is_user="true"]) .avatar::before { top: -28px; left: -38px; width: 72px; height: 158px; }
+    body.suiying-active .mes:not([is_user="true"]) .avatar::after { right: -26px; bottom: -38px; width: 68px; height: 96px; }
     #suiying-float-bar { top: calc(42px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); }
     #suiying-home-stage.is-riding .sy-home-hero { height: 150px; }
 }
 
 @media (max-width: 390px) {
     body.suiying-active #top-settings-holder .drawer-icon { width: 22px !important; height: 22px !important; background-size: 19px 19px !important; }
-    html body.suiying-active #chat .mes:not([is_user="true"]) .avatar { width: 116px !important; height: 116px !important; top: 30px !important; right: 12px !important; }
-    body.suiying-active .mes:not([is_user="true"]) .avatar::before { top: -26px; left: -36px; width: 70px; height: 154px; }
-    body.suiying-active .mes:not([is_user="true"]) .avatar::after { right: -6px; bottom: -38px; width: 68px; height: 96px; }
+    html body.suiying-active #chat .mes:not([is_user="true"]) .avatar { width: 112px !important; height: 112px !important; top: 30px !important; right: 24px !important; }
+    body.suiying-active .mes:not([is_user="true"]) .avatar::before { top: -24px; left: -34px; width: 66px; height: 146px; }
+    body.suiying-active .mes:not([is_user="true"]) .avatar::after { right: -22px; bottom: -36px; width: 64px; height: 90px; }
 }
 
 /* ---------- 11. 三套皮肤统一透明轨道滚动条（彻底消除桌面黑边与手机/TT 白条） ---------- */
