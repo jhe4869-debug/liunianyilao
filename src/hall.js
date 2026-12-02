@@ -108,6 +108,9 @@ function previewText(text, max = 68) {
 export function openBaixiaoge(context) {
     const existing = document.getElementById('suiying-baixiao-overlay');
     if (existing) existing.remove();
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        try { document.activeElement.blur(); } catch (_) {}
+    }
 
     const state = {
         view: 'map', // map | region | location | sublocation | detail | openings
@@ -167,12 +170,17 @@ export function openBaixiaoge(context) {
     document.body.appendChild(overlay);
     requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('is-open')));
 
+    const onKeyDown = (e) => {
+        if (e.key === 'Escape') closeScroll();
+    };
     const closeScroll = () => {
         if (overlay.classList.contains('is-closing')) return;
+        document.removeEventListener('keydown', onKeyDown);
         overlay.classList.remove('is-open');
         overlay.classList.add('is-closing');
         setTimeout(() => overlay.remove(), 380);
     };
+    document.addEventListener('keydown', onKeyDown);
 
     overlay.querySelector('.sy-bx-close').addEventListener('click', closeScroll);
     overlay.addEventListener('click', (e) => {

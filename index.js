@@ -238,14 +238,6 @@ function syncNativeCssOverride(active) {
     if (customStyle && customStyle.disabled !== shouldSuppress) {
         customStyle.disabled = shouldSuppress;
     }
-
-    if (shouldSuppress) {
-        const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
-        const ownLink = links.find(l => l.href && l.href.startsWith(PLUGIN_BASE_URL) && l.href.includes('style.css'));
-        if (ownLink && document.head && document.head.lastElementChild !== ownLink) {
-            document.head.appendChild(ownLink);
-        }
-    }
 }
 
 function ensureThemeIsolationObservers() {
@@ -264,18 +256,27 @@ function ensureThemeIsolationObservers() {
     });
     rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
 
-    // 防止酒馆重新启用 #custom-style 或在后面插入新样式覆盖本插件
-    let headFixPending = false;
-    if (document.head) {
-        const headObs = new MutationObserver(() => {
-            if (headFixPending || !shouldActivate() || !settings.overrideNativeCss) return;
-            headFixPending = true;
-            requestAnimationFrame(() => {
-                headFixPending = false;
-                syncNativeCssOverride(true);
-            });
+    // 仅盯住 #custom-style 的 disabled 属性，绝不移动 <link> 避免切卡时触发样式重载死循环
+    const bindCustomStyleWatch = () => {
+        const customStyle = document.getElementById('custom-style');
+        if (!customStyle || customStyle._syDisabledObs) return Boolean(customStyle);
+        const csObs = new MutationObserver(() => {
+            if (shouldActivate() && settings.overrideNativeCss && !customStyle.disabled) {
+                customStyle.disabled = true;
+            }
         });
-        headObs.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+        csObs.observe(customStyle, { attributes: true, attributeFilter: ['disabled'] });
+        customStyle._syDisabledObs = csObs;
+        return true;
+    };
+    if (!bindCustomStyleWatch() && document.head) {
+        const headObs = new MutationObserver(() => {
+            if (bindCustomStyleWatch()) {
+                headObs.disconnect();
+                syncNativeCssOverride(shouldActivate());
+            }
+        });
+        headObs.observe(document.head, { childList: true });
     }
 }
 
@@ -656,22 +657,26 @@ function applyThemeToIframe(iframe, skin) {
             }
         `;
 
-        // 轻量监听状态栏/播放器内部类切换，切肤即时重绘不闪旧色
+        // 轻量监听状态栏/播放器内部类切换（带断开保护与节流，防止挂件高频动画拖死 WebView）
         if (!iframe._syMutObs) {
-            let rafPending = false;
+            let paintTimer = null;
             const obs = new MutationObserver(() => {
-                if (iframe._syPainting || rafPending || !shouldActivate()) return;
-                rafPending = true;
-                requestAnimationFrame(() => {
-                    rafPending = false;
-                    if (!shouldActivate()) return;
+                if (!iframe.isConnected) {
+                    try { obs.disconnect(); } catch (_) {}
+                    delete iframe._syMutObs;
+                    return;
+                }
+                if (iframe._syPainting || paintTimer || !shouldActivate() || !isSuiyingCharacter()) return;
+                paintTimer = setTimeout(() => {
+                    paintTimer = null;
+                    if (!iframe.isConnected || !shouldActivate() || !isSuiyingCharacter()) return;
                     iframe._syPainting = true;
                     try {
                         applyThemeToIframe(iframe, settings.skin || 'night');
                     } finally {
                         iframe._syPainting = false;
                     }
-                });
+                }, 140);
             });
             obs.observe(doc.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
             iframe._syMutObs = obs;
@@ -1062,9 +1067,15 @@ function initExtension() {
             });
         }
         if (event_types.CHAT_CHANGED) {
+            let chatSyncTimer = null;
+            let chatEmbedTimer = null;
             eventSource.on(event_types.CHAT_CHANGED, () => {
-                setTimeout(() => syncExtensionState(), 180);
-                setTimeout(() => syncEmbeddedCardThemes(), 800);
+                clearTimeout(chatSyncTimer);
+                clearTimeout(chatEmbedTimer);
+                chatSyncTimer = setTimeout(() => syncExtensionState(), 180);
+                chatEmbedTimer = setTimeout(() => {
+                    if (shouldActivate() && isSuiyingCharacter()) syncEmbeddedCardThemes();
+                }, 800);
             });
         }
 
