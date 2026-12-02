@@ -95,6 +95,24 @@ function isTauriTavern() {
     return Boolean(typeof window !== 'undefined' && window.__TAURITAVERN__);
 }
 
+function getEnvMode() {
+    if (isTauriTavern()) return 'tt';
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+        if (window.matchMedia('(hover: none), (pointer: coarse), (max-width: 768px)').matches) {
+            return 'mobile';
+        }
+    }
+    return 'pc';
+}
+
+function syncEnvClasses(active) {
+    const env = active ? getEnvMode() : '';
+    document.body.classList.toggle('suiying-env-pc', env === 'pc');
+    document.body.classList.toggle('suiying-env-mobile', env === 'mobile');
+    document.body.classList.toggle('suiying-env-tt', env === 'tt');
+    document.body.classList.toggle('suiying-is-tt', env === 'tt');
+}
+
 function shouldActivate() {
     if (!settings.enabled) return false;
     if (!settings.onlyForSuiying) return true;
@@ -887,7 +905,7 @@ function syncExtensionState() {
     const active = shouldActivate();
     document.body.classList.toggle('suiying-active', active);
     document.body.classList.toggle('suiying-custom-bg', active && Boolean(settings.customBgEnabled));
-    document.body.classList.toggle('suiying-is-tt', active && isTauriTavern());
+    syncEnvClasses(active);
     syncNativeCssOverride(active);
     syncInputPlaceholder(active);
 
@@ -971,6 +989,16 @@ function initExtension() {
     setTimeout(() => syncExtensionState(), 600);
     setTimeout(() => syncExtensionState(), 1600);
     setTimeout(() => { syncHomeStage(shouldActivate()); syncNightDrawerInlineFix(); }, 3000);
+
+    // 窗口尺寸或横竖屏变化时同步刷新 PC / 手机 / TT 三端标识
+    if (!document.body.dataset.syEnvResizeBound) {
+        document.body.dataset.syEnvResizeBound = '1';
+        let envResizeTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(envResizeTimer);
+            envResizeTimer = setTimeout(() => syncEnvClasses(shouldActivate()), 150);
+        });
+    }
 
     // 点击顶栏或抽屉内部标签/折叠项时同步清理杂色胶囊与渐变条
     if (!document.body.dataset.syDrawerSyncBound) {

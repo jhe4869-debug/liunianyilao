@@ -2114,106 +2114,100 @@ body.suiying-active.suiying-is-home #chat .recentChat:hover {
     transform: translateY(-2px) !important;
 }
 
-/* ---------- 12. QR 快捷回复栏：电脑端悬浮浮现；手机/TT 端与输入框融为同一个宣纸框（QR 在上、天地风尘在下） ---------- */
+/* ---------- 12. 底部输入区与 QR 快捷回复栏：PC / 手机浏览器 / TT 三端彻底隔离 ---------- */
 
-@media (hover: hover) and (pointer: fine) {
-    body.suiying-active:not(.suiying-is-tt) #form_sheld {
-        position: relative !important;
-        overflow: visible !important;
-    }
-    body.suiying-active:not(.suiying-is-tt) #qr--bar {
-        position: absolute !important;
-        left: 0 !important;
-        right: 0 !important;
-        bottom: 100% !important;
-        z-index: 40 !important;
-        max-height: none !important;
-        padding: 6px 10px !important;
-        margin: 0 !important;
-        background: var(--sy-paper-tint) !important;
-        border: 1px solid var(--sy-frame-line) !important;
-        border-bottom: none !important;
-        border-radius: 0 !important;
-        visibility: hidden !important;
-        opacity: 0 !important;
-        pointer-events: none !important;
-        transform: translateY(6px) !important;
-        transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease !important;
-    }
-    body.suiying-active:not(.suiying-is-tt) #form_sheld:hover #qr--bar,
-    body.suiying-active:not(.suiying-is-tt) #send_form:hover #qr--bar,
-    body.suiying-active:not(.suiying-is-tt) #qr--bar:hover,
-    body.suiying-active:not(.suiying-is-tt) #qr--bar:focus-within {
-        visibility: visible !important;
-        opacity: 1 !important;
-        pointer-events: auto !important;
-        transform: translateY(0) !important;
-    }
+/* 12.1 PC 桌面浏览器：鼠标悬浮输入区时 QR 向上浮现，平时不占空间 */
+body.suiying-active.suiying-env-pc #form_sheld {
+    position: relative !important;
+    overflow: visible !important;
+}
+body.suiying-active.suiying-env-pc #qr--bar {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 100% !important;
+    z-index: 40 !important;
+    max-height: none !important;
+    padding: 6px 10px !important;
+    margin: 0 !important;
+    background: var(--sy-paper-tint) !important;
+    border: 1px solid var(--sy-frame-line) !important;
+    border-bottom: none !important;
+    border-radius: 0 !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(6px) !important;
+    transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease !important;
+}
+body.suiying-active.suiying-env-pc #form_sheld:hover #qr--bar,
+body.suiying-active.suiying-env-pc #send_form:hover #qr--bar,
+body.suiying-active.suiying-env-pc #qr--bar:hover,
+body.suiying-active.suiying-env-pc #qr--bar:focus-within {
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: translateY(0) !important;
 }
 
-/* 手机 / TT 端：不增高输入栏；QR 嵌入框内上排（原天地风尘位置），天地风尘下移与折扇/递送水平对齐 */
-@media (hover: none), (pointer: coarse), (max-width: 768px) {
-    body.suiying-active #form_sheld {
-        position: relative !important;
-        background: var(--sy-paper-tint) !important;
-        border: 1px solid var(--sy-frame-line) !important;
-        box-shadow: 0 0 0 1.5px var(--sy-frame-white), 0 0 0 2.5px var(--sy-frame-line), 0 4px 16px var(--sy-frame-shadow) !important;
-        border-radius: 0 !important;
-    }
-    body.suiying-active #qr--bar {
-        position: absolute !important;
-        top: 6px !important;
-        left: 44px !important;
-        right: 48px !important;
-        bottom: auto !important;
-        z-index: 6 !important;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        pointer-events: none !important;
-    }
-    body.suiying-active #qr--bar .qr--buttons {
-        display: flex !important;
-        flex-wrap: nowrap !important;
-        justify-content: center !important;
-        align-items: center !important;
-        gap: 6px !important;
-        overflow-x: auto !important;
-        max-width: 100% !important;
-        scrollbar-width: none !important;
-        pointer-events: auto !important;
-    }
-    body.suiying-active #qr--bar .qr--button {
-        flex-shrink: 0 !important;
-        white-space: nowrap !important;
-        padding: 2px 8px !important;
-        font-size: 11px !important;
-        line-height: 1.4 !important;
-        pointer-events: auto !important;
-    }
-    body.suiying-active #send_form {
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        margin: 0 !important;
-    }
-    body.suiying-active #send_textarea {
-        padding-top: 38px !important;
-        padding-bottom: 6px !important;
-        line-height: 1.45 !important;
-        min-height: 70px !important;
-    }
+/* 12.2 手机浏览器原版酒馆：统一单宣纸外框 + 自然纵向堆叠，绝不与输入助手等第三方扩展重叠 */
+body.suiying-active.suiying-env-mobile #form_sheld {
+    background: var(--sy-paper-tint) !important;
+    border: 1px solid var(--sy-frame-line) !important;
+    box-shadow: 0 0 0 1.5px var(--sy-frame-white), 0 0 0 2.5px var(--sy-frame-line), 0 4px 16px var(--sy-frame-shadow) !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
 }
-body.suiying-active.suiying-is-tt #form_sheld {
+body.suiying-active.suiying-env-mobile #qr--bar {
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 4px 8px 2px 8px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+body.suiying-active.suiying-env-mobile #qr--bar .qr--buttons {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    max-width: 100% !important;
+    scrollbar-width: none !important;
+}
+body.suiying-active.suiying-env-mobile #qr--bar .qr--button {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    padding: 2px 8px !important;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+}
+body.suiying-active.suiying-env-mobile #form_sheld > :not(#send_form):not(#qr--bar):not(#options):not(#extensionsMenu) {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+body.suiying-active.suiying-env-mobile #send_form {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+}
+
+/* 12.3 TauriTavern（TT 酒馆）：QR 嵌入输入框上排，天地风尘下移与底排折扇/递送对齐，不额外增高 */
+body.suiying-active.suiying-env-tt #form_sheld {
     position: relative !important;
     background: var(--sy-paper-tint) !important;
     border: 1px solid var(--sy-frame-line) !important;
     box-shadow: 0 0 0 1.5px var(--sy-frame-white), 0 0 0 2.5px var(--sy-frame-line), 0 4px 16px var(--sy-frame-shadow) !important;
     border-radius: 0 !important;
 }
-body.suiying-active.suiying-is-tt #qr--bar {
+body.suiying-active.suiying-env-tt #qr--bar {
     position: absolute !important;
     top: 6px !important;
     left: 44px !important;
@@ -2227,7 +2221,7 @@ body.suiying-active.suiying-is-tt #qr--bar {
     padding: 0 !important;
     pointer-events: none !important;
 }
-body.suiying-active.suiying-is-tt #qr--bar .qr--buttons {
+body.suiying-active.suiying-env-tt #qr--bar .qr--buttons {
     display: flex !important;
     flex-wrap: nowrap !important;
     justify-content: center !important;
@@ -2238,7 +2232,7 @@ body.suiying-active.suiying-is-tt #qr--bar .qr--buttons {
     scrollbar-width: none !important;
     pointer-events: auto !important;
 }
-body.suiying-active.suiying-is-tt #qr--bar .qr--button {
+body.suiying-active.suiying-env-tt #qr--bar .qr--button {
     flex-shrink: 0 !important;
     white-space: nowrap !important;
     padding: 2px 8px !important;
@@ -2246,13 +2240,13 @@ body.suiying-active.suiying-is-tt #qr--bar .qr--button {
     line-height: 1.4 !important;
     pointer-events: auto !important;
 }
-body.suiying-active.suiying-is-tt #send_form {
+body.suiying-active.suiying-env-tt #send_form {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     margin: 0 !important;
 }
-body.suiying-active.suiying-is-tt #send_textarea {
+body.suiying-active.suiying-env-tt #send_textarea {
     padding-top: 38px !important;
     padding-bottom: 6px !important;
     line-height: 1.45 !important;
