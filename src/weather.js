@@ -3,6 +3,7 @@
  * 支持：rain (细雨/暴雨) / snow (北境飞雪) / sand (大漠风沙) /
  *       leaves (秋叶红枫) / petals (落梅) / mist (幽谷墨雾) / off
  * 自动感应最新消息中的 <天气> 与 <地点> 标签
+ * 优化：基于时间步长 dt 统一 60Hz/120Hz 高刷屏速度；移动端限帧省电；雪花/墨雾离屏贴图缓存
  */
 
 const CANVAS_ID = 'suiying-weather-canvas';
@@ -17,8 +18,37 @@ export const WEATHER_LABELS = {
     off: '静谧',
 };
 
+const NEGATED_RAIN_RE = /无雨|雨停|雨歇|雨止|雨霁|雨后/g;
+const NEGATED_SNOW_RE = /无雪|雪停|雪歇|雪止|雪霁|雪后/g;
+
+function matchWeatherField(weatherText) {
+    if (!weatherText) return null;
+    const cleaned = weatherText
+        .replace(NEGATED_RAIN_RE, ' ')
+        .replace(NEGATED_SNOW_RE, ' ');
+
+    if (/(?:暴|雷|大|中|小|细|微|冷|秋|春|冬|夜|阴|阵|骤|绵|烟|梅|冻|落|下)?雨|降雨|霖|淅沥/.test(cleaned)) return 'rain';
+    if (/(?:落|风|大|中|小|暴|飞|初|细|残|瑞|飘|下)?雪|霜原|望霜|寒冬|霰/.test(cleaned)) return 'snow';
+    if (/沙尘|黄沙|风沙|大漠|西域|沙暴|扬沙|飞沙/.test(cleaned)) return 'sand';
+    if (/瘴气|迷雾|薄雾|浓雾|大雾|晨雾|烟雾|阴冷|地下|无光|囚笼/.test(cleaned)) return 'mist';
+    if (/落叶|红枫|枫叶|枯叶|萧瑟|秋风|深秋|残秋|秋|大风/.test(cleaned)) return 'leaves';
+    if (/晴|春|月朗|江南|秦淮|华山|梅|落花|花瓣/.test(cleaned)) return 'petals';
+    return null;
+}
+
+function matchLocationFallback(locationText) {
+    if (!locationText) return null;
+    if (/霜原|望霜|雪山|冰原/.test(locationText)) return 'snow';
+    if (/大漠|西域|沙海|戈壁/.test(locationText)) return 'sand';
+    if (/瘴气|地下|地牢|囚笼|迷雾/.test(locationText)) return 'mist';
+    if (/红枫|枫林|落叶/.test(locationText)) return 'leaves';
+    if (/江南|秦淮|华山|梅林/.test(locationText)) return 'petals';
+    return null;
+}
+
 /**
  * 从消息文本解析 <天气> 和 <地点> 并映射为对应天象
+ * 优先解析 <天气>（降水/气象优先于季节词），未命中时再以 <地点> 气候地标兜底
  * @param {string} rawText
  * @returns {string}
  */
@@ -28,15 +58,8 @@ export function detectWeatherFromText(rawText) {
     const lMatch = rawText.match(/<地点>([\s\S]*?)(?:<\/地点>|\n|$)/i);
     const weather = wMatch ? wMatch[1] : '';
     const location = lMatch ? lMatch[1] : '';
-    const combined = `${weather} ${location}`;
 
-    if (/暴雨|雷雨|大雨|细雨|冷雨|小雨|雨夜|阴雨/.test(combined)) return 'rain';
-    if (/落雪|风雪|大雪|暴雪|飞雪|霜原|望霜|寒冬/.test(combined)) return 'snow';
-    if (/沙尘|黄沙|风沙|大漠|西域|沙暴/.test(combined)) return 'sand';
-    if (/秋|落叶|红枫|萧瑟|大风/.test(combined)) return 'leaves';
-    if (/瘴气|阴冷|地下|无光|囚笼|迷雾|薄雾/.test(combined)) return 'mist';
-    if (/晴|春|月朗|江南|秦淮|华山|梅/.test(combined)) return 'petals';
-    return 'mist';
+    return matchWeatherField(weather) || matchLocationFallback(location) || 'mist';
 }
 
 export class WeatherEngine {
@@ -51,10 +74,39 @@ export class WeatherEngine {
         this.skin = 'night';
         this.rafId = null;
         this.running = false;
+        this.lastFrameTime = 0;
+        this.sprites = Object.create(null);
 
         this._onResize = this._resize.bind(this);
         this._onVisibility = this._handleVisibility.bind(this);
         this._loop = this._render.bind(this);
+    }
+
+    _getSprite(type, isNight) {
+        const key = `${type}_${isNight ? 'n' : 'd'}`;
+        if (this.sprites[key]) return this.sprites[key];
+        if (typeof document === 'undefined') return null;
+
+        const size = type === 'mist' ? 128 : 32;
+        const off = document.createElement('canvas');
+        off.width = size;
+        off.height = size;
+        const octx = off.getContext('2d');
+        if (!octx) return null;
+
+        const half = size / 2;
+        const rgb = type === 'snow'
+            ? (isNight ? '236, 240, 244' : '148, 160, 168')
+            : (isNight ? '156, 150, 148' : '148, 142, 134');
+        const innerR = type === 'mist' ? size * 0.08 : 0;
+        const grad = octx.createRadialGradient(half, half, innerR, half, half, half);
+        grad.addColorStop(0, `rgba(${rgb}, 1)`);
+        grad.addColorStop(1, `rgba(${rgb}, 0)`);
+        octx.fillStyle = grad;
+        octx.fillRect(0, 0, size, size);
+
+        this.sprites[key] = off;
+        return off;
     }
 
     mount() {
@@ -95,6 +147,7 @@ export class WeatherEngine {
         this.mount();
         this.activeType = type;
         cancelAnimationFrame(this.rafId);
+        this.lastFrameTime = 0;
 
         if (type === 'off') {
             this.running = false;
@@ -111,6 +164,7 @@ export class WeatherEngine {
 
     stop() {
         this.running = false;
+        this.lastFrameTime = 0;
         cancelAnimationFrame(this.rafId);
         if (this.ctx) this.ctx.clearRect(0, 0, this.width, this.height);
     }
@@ -134,7 +188,9 @@ export class WeatherEngine {
     _handleVisibility() {
         if (document.hidden) {
             cancelAnimationFrame(this.rafId);
+            this.lastFrameTime = 0;
         } else if (this.running && this.activeType !== 'off') {
+            this.lastFrameTime = 0;
             this.rafId = requestAnimationFrame(this._loop);
         }
     }
@@ -142,6 +198,8 @@ export class WeatherEngine {
     _initParticles(type) {
         this.particles = [];
         const isMobile = this.width < 640;
+        const reducedMotion = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const baseCounts = {
             rain: isMobile ? 36 : 62,
             snow: isMobile ? 24 : 44,
@@ -150,7 +208,8 @@ export class WeatherEngine {
             petals: isMobile ? 14 : 24,
             mist: isMobile ? 6 : 10,
         };
-        const count = Math.max(4, Math.round((baseCounts[type] || 20) * this.density));
+        const scale = reducedMotion ? 0.45 : 1;
+        const count = Math.max(4, Math.round((baseCounts[type] || 20) * this.density * scale));
         for (let i = 0; i < count; i++) {
             this.particles.push(this._createParticle(type, true));
         }
@@ -236,8 +295,21 @@ export class WeatherEngine {
         ctx.fill();
     }
 
-    _render() {
+    _render(now) {
         if (!this.running || !this.ctx) return;
+
+        const ts = typeof now === 'number' ? now : performance.now();
+        // 移动端限帧约 36fps 降耗电；桌面端限帧 60fps（避免 120Hz/144Hz 屏幕空转翻倍）
+        const minInterval = this.width <= 768 ? 27 : 15;
+        if (this.lastFrameTime && (ts - this.lastFrameTime) < minInterval) {
+            this.rafId = requestAnimationFrame(this._loop);
+            return;
+        }
+        const elapsed = this.lastFrameTime ? (ts - this.lastFrameTime) : 16.6667;
+        this.lastFrameTime = ts;
+        // 统一换算到 60fps 基准步长，保证 60Hz/120Hz/限帧下飘落速度完全一致
+        const dt = Math.min(Math.max(elapsed / 16.6667, 0.25), 2.5);
+
         const ctx = this.ctx;
         const W = this.width;
         const H = this.height;
@@ -245,6 +317,8 @@ export class WeatherEngine {
         const type = this.activeType;
 
         ctx.clearRect(0, 0, W, H);
+
+        const sprite = (type === 'snow' || type === 'mist') ? this._getSprite(type, isNight) : null;
 
         for (let i = 0; i < this.particles.length; i++) {
             const p = this.particles[i];
@@ -259,22 +333,19 @@ export class WeatherEngine {
                 ctx.lineTo(p.x + p.vx * 1.4, p.y + p.len);
                 ctx.stroke();
 
-                p.x += p.vx;
-                p.y += p.vy;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
                 if (p.y > H + 40 || p.x < -40) this.particles[i] = this._createParticle('rain', false);
             } else if (type === 'snow') {
-                p.sway += p.swaySpeed;
-                p.x += Math.sin(p.sway) * 0.6 - 0.2;
-                p.y += p.vy;
+                p.sway += p.swaySpeed * dt;
+                p.x += (Math.sin(p.sway) * 0.6 - 0.2) * dt;
+                p.y += p.vy * dt;
 
-                const rgb = isNight ? '236, 240, 244' : '148, 160, 168';
-                const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-                grad.addColorStop(0, `rgba(${rgb}, ${p.alpha})`);
-                grad.addColorStop(1, `rgba(${rgb}, 0)`);
-                ctx.fillStyle = grad;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx.fill();
+                if (sprite) {
+                    const d = p.r * 2;
+                    ctx.globalAlpha = p.alpha;
+                    ctx.drawImage(sprite, p.x - p.r, p.y - p.r, d, d);
+                }
 
                 if (p.y > H + 20) this.particles[i] = this._createParticle('snow', false);
             } else if (type === 'sand') {
@@ -294,14 +365,14 @@ export class WeatherEngine {
                     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
                     ctx.fill();
                 }
-                p.x += p.vx;
-                p.y += p.vy;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
                 if (p.x > W + 80 || p.y > H + 40) this.particles[i] = this._createParticle('sand', false);
             } else if (type === 'leaves' || type === 'petals') {
-                p.rot += p.rotSpeed;
-                p.flip += p.flipSpeed;
-                p.x += p.vx + Math.sin(p.flip) * 0.42;
-                p.y += p.vy;
+                p.rot += p.rotSpeed * dt;
+                p.flip += p.flipSpeed * dt;
+                p.x += (p.vx + Math.sin(p.flip) * 0.42) * dt;
+                p.y += p.vy * dt;
 
                 ctx.save();
                 ctx.translate(p.x, p.y);
@@ -325,20 +396,17 @@ export class WeatherEngine {
 
                 if (p.y > H + 30 || p.x < -40) this.particles[i] = this._createParticle(type, false);
             } else if (type === 'mist') {
-                p.x += p.vx;
-                const rgb = isNight ? '156, 150, 148' : '148, 142, 134';
-                const grad = ctx.createRadialGradient(p.x, p.y, 10, p.x, p.y, p.rx);
-                grad.addColorStop(0, `rgba(${rgb}, ${p.alpha})`);
-                grad.addColorStop(1, `rgba(${rgb}, 0)`);
-                ctx.fillStyle = grad;
-                ctx.beginPath();
-                ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
-                ctx.fill();
+                p.x += p.vx * dt;
+                if (sprite) {
+                    ctx.globalAlpha = p.alpha;
+                    ctx.drawImage(sprite, p.x - p.rx, p.y - p.ry, p.rx * 2, p.ry * 2);
+                }
 
                 if (p.x - p.rx > W + 40) this.particles[i] = this._createParticle('mist', false);
             }
         }
 
+        if (sprite) ctx.globalAlpha = 1;
         this.rafId = requestAnimationFrame(this._loop);
     }
 }

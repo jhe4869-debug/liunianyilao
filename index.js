@@ -6,7 +6,7 @@
 
 import { WeatherEngine, detectWeatherFromText, WEATHER_LABELS } from './src/weather.js';
 import { openBaixiaoge } from './src/hall.js';
-import { initDynamicAssets } from './src/assets.js';
+import { initDynamicAssets, ensureCalligraphyAsset, detachDynamicAssets } from './src/assets.js';
 
 const MODULE_NAME = 'suiying_jianghu_theme';
 const CONFIG_VERSION = 4;
@@ -25,6 +25,7 @@ const DEFAULT_SETTINGS = {
     customBgEnabled: true,
     skin: 'night',
     calligraphy: 'shaonian',
+    textAlign: 'justify',
     weatherMode: 'auto',
     weatherDensity: 1,
     hallEnabled: true,
@@ -119,118 +120,13 @@ function shouldActivate() {
     return isSuiyingCharacter();
 }
 
-const SKIN_ROOT_VARS = {
-    night: {
-        '--SmartThemeBodyColor': '#ddd5cb',
-        '--SmartThemeEmColor': '#b8aba0',
-        '--SmartThemeUnderlineColor': '#9e3236',
-        '--SmartThemeQuoteColor': '#d69393',
-        '--SmartThemeBlurTintColor': 'rgba(15, 14, 17, 0.90)',
-        '--SmartThemeChatTintColor': 'transparent',
-        '--SmartThemeUserMesBlurTintColor': '#1b191b',
-        '--SmartThemeBotMesBlurTintColor': '#141315',
-        '--SmartThemeShadowColor': 'rgba(0, 0, 0, 0.65)',
-        '--SmartThemeBorderColor': '#362e2c',
-        '--black30a': 'rgba(12, 11, 13, 0.45)',
-        '--black50a': 'rgba(12, 11, 13, 0.65)',
-        '--black70a': 'rgba(12, 11, 13, 0.82)',
-        '--white20a': 'rgba(221, 213, 203, 0.08)',
-        '--white30a': 'rgba(221, 213, 203, 0.14)',
-        '--white50a': 'rgba(221, 213, 203, 0.24)',
-        '--grey70': '#a0968e',
-        '--grey50': '#847b74',
-        '--grey30': '#564f4b',
-        '--grey10': '#262223',
-    },
-    ivory: {
-        '--SmartThemeBodyColor': '#221d1b',
-        '--SmartThemeEmColor': '#655b55',
-        '--SmartThemeUnderlineColor': '#8c2b2d',
-        '--SmartThemeQuoteColor': '#7c2323',
-        '--SmartThemeBlurTintColor': 'rgba(244, 242, 236, 0.92)',
-        '--SmartThemeChatTintColor': 'transparent',
-        '--SmartThemeUserMesBlurTintColor': '#ece8df',
-        '--SmartThemeBotMesBlurTintColor': '#f4f2ec',
-        '--SmartThemeShadowColor': 'rgba(78, 58, 44, 0.20)',
-        '--SmartThemeBorderColor': '#d6cfc4',
-        '--black30a': 'rgba(34, 29, 27, 0.06)',
-        '--black50a': 'rgba(34, 29, 27, 0.12)',
-        '--black70a': 'rgba(34, 29, 27, 0.20)',
-        '--white20a': 'rgba(255, 255, 255, 0.35)',
-        '--white30a': 'rgba(255, 255, 255, 0.50)',
-        '--white50a': 'rgba(255, 255, 255, 0.68)',
-        '--grey70': '#655b55',
-        '--grey50': '#8a7f77',
-        '--grey30': '#b8afa4',
-        '--grey10': '#e8e3d9',
-    },
-    jade: {
-        '--SmartThemeBodyColor': '#232b25',
-        '--SmartThemeEmColor': '#536458',
-        '--SmartThemeUnderlineColor': '#4c6f59',
-        '--SmartThemeQuoteColor': '#7c3535',
-        '--SmartThemeBlurTintColor': 'rgba(230, 236, 231, 0.92)',
-        '--SmartThemeChatTintColor': 'transparent',
-        '--SmartThemeUserMesBlurTintColor': '#dce5de',
-        '--SmartThemeBotMesBlurTintColor': '#e6ece7',
-        '--SmartThemeShadowColor': 'rgba(44, 68, 52, 0.16)',
-        '--SmartThemeBorderColor': '#bfd0c3',
-        '--black30a': 'rgba(35, 43, 37, 0.06)',
-        '--black50a': 'rgba(35, 43, 37, 0.12)',
-        '--black70a': 'rgba(35, 43, 37, 0.20)',
-        '--white20a': 'rgba(244, 248, 245, 0.35)',
-        '--white30a': 'rgba(244, 248, 245, 0.50)',
-        '--white50a': 'rgba(244, 248, 245, 0.68)',
-        '--grey70': '#536458',
-        '--grey50': '#6f8274',
-        '--grey30': '#9eb3a4',
-        '--grey10': '#d7e2da',
-    },
-};
-
-const origRootVars = new Map();
-let isApplyingRootVars = false;
 let isolationObserversBound = false;
-
-function applyRootThemeVars(skin) {
-    if (!shouldActivate() || !settings.overrideNativeCss) return;
-    const vars = SKIN_ROOT_VARS[skin] || SKIN_ROOT_VARS.night;
-    const rootStyle = document.documentElement.style;
-    isApplyingRootVars = true;
-    try {
-        Object.entries(vars).forEach(([k, v]) => {
-            if (!origRootVars.has(k)) {
-                origRootVars.set(k, {
-                    value: rootStyle.getPropertyValue(k),
-                    priority: rootStyle.getPropertyPriority(k),
-                });
-            }
-            if (rootStyle.getPropertyValue(k).trim() !== v) {
-                rootStyle.setProperty(k, v, 'important');
-            }
-        });
-    } finally {
-        isApplyingRootVars = false;
-    }
-}
-
-function restoreRootThemeVars() {
-    if (origRootVars.size === 0) return;
-    const rootStyle = document.documentElement.style;
-    isApplyingRootVars = true;
-    try {
-        origRootVars.forEach(({ value, priority }, k) => {
-            if (value) {
-                rootStyle.setProperty(k, value, priority);
-            } else {
-                rootStyle.removeProperty(k);
-            }
-        });
-        origRootVars.clear();
-    } finally {
-        isApplyingRootVars = false;
-    }
-}
+let acuCompatBound = false;
+let acuBodyObs = null;
+let acuAttrObs = null;
+let acuShellObs = null;
+let acuObservedRoot = null;
+let acuObservedShell = null;
 
 function syncNativeCssOverride(active) {
     const shouldSuppress = Boolean(active && settings.overrideNativeCss);
@@ -244,19 +140,7 @@ function ensureThemeIsolationObservers() {
     if (isolationObserversBound) return;
     isolationObserversBound = true;
 
-    // 防止酒馆切换内置主题或刷新样式时把 <html> 内联变量覆写回旧美化
-    let rootFixPending = false;
-    const rootObs = new MutationObserver(() => {
-        if (isApplyingRootVars || rootFixPending || !shouldActivate() || !settings.overrideNativeCss) return;
-        rootFixPending = true;
-        requestAnimationFrame(() => {
-            rootFixPending = false;
-            applyRootThemeVars(settings.skin);
-        });
-    });
-    rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
-
-    // 仅盯住 #custom-style 的 disabled 属性，绝不移动 <link> 避免切卡时触发样式重载死循环
+    // 仅盯住 #custom-style 的 disabled 属性，绝不篡改 <html> 内联主题变量，确保停用后原浅色美化无损恢复
     const bindCustomStyleWatch = () => {
         const customStyle = document.getElementById('custom-style');
         if (!customStyle || customStyle._syDisabledObs) return Boolean(customStyle);
@@ -278,6 +162,77 @@ function ensureThemeIsolationObservers() {
         });
         headObs.observe(document.head, { childList: true });
     }
+}
+
+// 通用第三方全屏/高 z-index 插件弹窗避让白名单（后续适配新插件只需在此追加）
+const THIRD_PARTY_MODAL_SELECTORS = [
+    { root: '#acu-app-v2', panel: '.acu-v2-app__shell' }, // 龙血玄黄数据库 V2
+    { root: '.acu-window' },                               // 龙血玄黄数据库旧版窗口
+    { root: '#tavern_helper_modal' },                      // 酒馆助手全屏弹窗
+    { root: '.memory-table-modal' },                       // 记忆表格全屏弹窗
+];
+
+function isThirdPartyModalOpen() {
+    for (const entry of THIRD_PARTY_MODAL_SELECTORS) {
+        const rootEl = document.querySelector(entry.root);
+        if (!rootEl || rootEl.style.display === 'none') continue;
+        const target = entry.panel ? rootEl.querySelector(entry.panel) : rootEl;
+        if (!target || target.style.display === 'none') continue;
+        const cs = window.getComputedStyle(target);
+        if (cs.display !== 'none' && cs.visibility !== 'hidden') {
+            return true;
+        }
+    }
+    return false;
+}
+
+function bindAcuElementObservers() {
+    const acuRoot = document.getElementById('acu-app-v2');
+    if (acuRoot !== acuObservedRoot) {
+        if (acuAttrObs) { try { acuAttrObs.disconnect(); } catch (_) {} acuAttrObs = null; }
+        acuObservedRoot = acuRoot;
+        if (acuRoot) {
+            acuAttrObs = new MutationObserver(() => {
+                bindAcuElementObservers();
+                syncAcuCompatState();
+            });
+            acuAttrObs.observe(acuRoot, { attributes: true, attributeFilter: ['style', 'class'], childList: true });
+        }
+    }
+    const shell = acuRoot?.querySelector('.acu-v2-app__shell') || null;
+    if (shell !== acuObservedShell) {
+        if (acuShellObs) { try { acuShellObs.disconnect(); } catch (_) {} acuShellObs = null; }
+        acuObservedShell = shell;
+        if (shell) {
+            acuShellObs = new MutationObserver(() => syncAcuCompatState());
+            acuShellObs.observe(shell, { attributes: true, attributeFilter: ['style', 'class'] });
+        }
+    }
+}
+
+function syncAcuCompatState() {
+    const active = shouldActivate();
+    const open = Boolean(active && isThirdPartyModalOpen());
+    const wasOpen = document.body.classList.contains('suiying-third-party-modal-open');
+    document.body.classList.toggle('suiying-third-party-modal-open', open);
+    document.body.classList.toggle('suiying-acu-open', open);
+    if (open && !wasOpen) {
+        weatherEngine.stop();
+    } else if (!open && wasOpen && active) {
+        refreshWeather();
+    }
+}
+
+function ensureAcuCompatObserver() {
+    if (acuCompatBound || !document.body) return;
+    acuCompatBound = true;
+    bindAcuElementObservers();
+    syncAcuCompatState();
+    acuBodyObs = new MutationObserver(() => {
+        bindAcuElementObservers();
+        syncAcuCompatState();
+    });
+    acuBodyObs.observe(document.body, { childList: true });
 }
 
 function syncInputPlaceholder(active) {
@@ -316,27 +271,49 @@ function syncInputPlaceholder(active) {
 /**
  * 全三套皮肤统一协调抽屉内第三方插件硬编码的白底胶囊、渐变条与杂色块
  */
-function syncNightDrawerInlineFix() {
+function syncNightDrawerInlineFix(forceRescan = false) {
     if (!shouldActivate()) return;
-    const isNight = settings.skin === 'night';
+    const skin = settings.skin || 'night';
+    const isNight = skin === 'night';
     const panels = Array.from(document.querySelectorAll(
         '.drawer-content.openDrawer, dialog.popup[open], .popup'
     )).filter(p => window.getComputedStyle(p).display !== 'none');
     if (panels.length === 0) return;
+
+    const candidates = [];
     panels.forEach(panel => {
         panel.querySelectorAll('div, li, header, section, summary, details').forEach(el => {
+            if (!forceRescan && el.dataset.syCheckedSkin === skin) return;
             if (
                 el.classList.contains('bg_example') ||
                 el.classList.contains('avatar') ||
+                el.classList.contains('world_entry') ||
+                el.classList.contains('character_select') ||
+                el.classList.contains('list-group-item') ||
                 el.tagName === 'IMG' ||
                 /color|swatch/i.test(el.className || '')
-            ) return;
+            ) {
+                el.dataset.syCheckedSkin = skin;
+                return;
+            }
+            candidates.push(el);
+        });
+    });
+    if (candidates.length === 0) return;
+
+    const processChunk = (startIdx) => {
+        if (!shouldActivate() || (settings.skin || 'night') !== skin) return;
+        const endIdx = Math.min(startIdx + 120, candidates.length);
+        for (let i = startIdx; i < endIdx; i++) {
+            const el = candidates[i];
+            if (!el.isConnected) continue;
+            el.dataset.syCheckedSkin = skin;
             if (el.closest('.completion_prompt_manager_prompt') && !el.classList.contains('completion_prompt_manager_prompt')) {
                 if (el.style.background || el.style.backgroundColor) {
                     el.style.setProperty('background', 'transparent', 'important');
                     el.style.setProperty('background-color', 'transparent', 'important');
                 }
-                return;
+                continue;
             }
             const cs = window.getComputedStyle(el);
             const bgImg = cs.backgroundImage || '';
@@ -356,8 +333,12 @@ function syncNightDrawerInlineFix() {
                 el.style.setProperty('border-color', 'var(--sy-frame-line)', 'important');
                 el.style.setProperty('box-shadow', 'none', 'important');
             }
-        });
-    });
+        }
+        if (endIdx < candidates.length) {
+            requestAnimationFrame(() => processChunk(endIdx));
+        }
+    };
+    processChunk(0);
 }
 
 function restoreDrawerInlineFix() {
@@ -369,6 +350,9 @@ function restoreDrawerInlineFix() {
         el.style.removeProperty('border-color');
         el.style.removeProperty('box-shadow');
         delete el.dataset.syStrippedBg;
+    });
+    document.querySelectorAll('[data-sy-checked-skin]').forEach(el => {
+        delete el.dataset.syCheckedSkin;
     });
 }
 
@@ -767,10 +751,9 @@ function clearEmbeddedCardThemes() {
 function applySkin(skin, shouldSave = true) {
     settings.skin = SKINS.includes(skin) ? skin : 'night';
     document.documentElement.setAttribute('data-suiying-skin', settings.skin);
-    applyRootThemeVars(settings.skin);
     weatherEngine.setSkin(settings.skin);
     syncEmbeddedCardThemes();
-    syncNightDrawerInlineFix();
+    syncNightDrawerInlineFix(true);
 
     const skinSelect = document.getElementById('suiying_skin');
     if (skinSelect) skinSelect.value = settings.skin;
@@ -786,6 +769,15 @@ function applySkin(skin, shouldSave = true) {
 function applyCalligraphy(cal, shouldSave = true) {
     settings.calligraphy = CALLIGRAPHIES.includes(cal) ? cal : 'shaonian';
     document.documentElement.setAttribute('data-suiying-calligraphy', settings.calligraphy);
+    ensureCalligraphyAsset(settings.calligraphy);
+    if (shouldSave) saveSettings();
+}
+
+function applyTextAlign(align, shouldSave = true) {
+    settings.textAlign = align === 'left' ? 'left' : 'justify';
+    document.body.classList.toggle('suiying-align-left', shouldActivate() && settings.textAlign === 'left');
+    const alignSel = document.getElementById('suiying_text_align');
+    if (alignSel) alignSel.value = settings.textAlign;
     if (shouldSave) saveSettings();
 }
 
@@ -807,7 +799,7 @@ function getLatestAiMessageText() {
 }
 
 function refreshWeather() {
-    if (!shouldActivate()) {
+    if (!shouldActivate() || document.body.classList.contains('suiying-acu-open')) {
         weatherEngine.stop();
         return;
     }
@@ -916,20 +908,24 @@ function syncExtensionState() {
 
     if (active) {
         ensureThemeIsolationObservers();
-        initDynamicAssets();
+        ensureAcuCompatObserver();
+        initDynamicAssets(settings.calligraphy);
         ensureFloatBar();
         applySkin(settings.skin, false);
         applyCalligraphy(settings.calligraphy, false);
+        applyTextAlign(settings.textAlign, false);
         updateFloatBarVisibility(true);
+        syncAcuCompatState();
         refreshWeather();
         syncHomeStage(true);
         processAllMessages();
         syncNightDrawerInlineFix();
     } else {
-        weatherEngine.stop();
+        weatherEngine.unmount();
+        detachDynamicAssets();
         document.documentElement.removeAttribute('data-suiying-skin');
         document.documentElement.removeAttribute('data-suiying-calligraphy');
-        restoreRootThemeVars();
+        document.body.classList.remove('suiying-align-left', 'suiying-acu-open', 'suiying-third-party-modal-open');
         restoreDrawerInlineFix();
         clearEmbeddedCardThemes();
         syncHomeStage(false);
@@ -962,6 +958,12 @@ async function mountSettingsPanel() {
             skinSel.addEventListener('change', () => applySkin(skinSel.value, true));
         }
 
+        const alignSel = document.getElementById('suiying_text_align');
+        if (alignSel) {
+            alignSel.value = settings.textAlign || 'justify';
+            alignSel.addEventListener('change', () => applyTextAlign(alignSel.value, true));
+        }
+
         const dRange = document.getElementById('suiying_weather_density');
         const dVal = document.getElementById('suiying_weather_density_val');
         const densityLabel = (v) => (v <= 0.5 ? '疏' : v >= 1.25 ? '密' : '中');
@@ -991,9 +993,20 @@ function initExtension() {
     mountSettingsPanel();
     syncExtensionState();
 
-    setTimeout(() => syncExtensionState(), 600);
-    setTimeout(() => syncExtensionState(), 1600);
-    setTimeout(() => { syncHomeStage(shouldActivate()); syncNightDrawerInlineFix(); }, 3000);
+    // 轻量化延迟补同步：仅补挂慢加载的首页节点、原卡 iframe 与抽屉状态，不再重复 4 次全量重刷
+    const lightBootSync = () => {
+        const active = shouldActivate();
+        syncNativeCssOverride(active);
+        syncInputPlaceholder(active);
+        syncHomeStage(active);
+        syncAcuCompatState();
+        if (active) {
+            if (isSuiyingCharacter()) syncEmbeddedCardThemes();
+            syncNightDrawerInlineFix();
+        }
+    };
+    setTimeout(lightBootSync, 700);
+    setTimeout(lightBootSync, 2200);
 
     // 窗口尺寸或横竖屏变化时同步刷新 PC / 手机 / TT 三端标识
     if (!document.body.dataset.syEnvResizeBound) {

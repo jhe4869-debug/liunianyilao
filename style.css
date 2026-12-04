@@ -19,7 +19,7 @@
     --sy-fallback-moon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238a827a'%3E%3Cpath d='M15.5 3.5a8.5 8.5 0 1 0 5 15.3A7 7 0 0 1 15.5 3.5z'/%3E%3C/svg%3E");
 }
 
-/* 皮肤 1：墨刃残梅 (夜间炭墨 · 直接接管酒馆底层 SmartTheme UI 变量) */
+/* 皮肤 1：墨刃残梅 (夜间炭墨 · 私有变量在 :root，SmartTheme 覆写隔离在 body.suiying-active，关停零污染) */
 :root[data-suiying-skin="night"] {
     color-scheme: dark;
     --sy-page-bg: #0f0e10;
@@ -50,11 +50,13 @@
     --sy-roller-cap: linear-gradient(180deg, #a67c52 0%, #5c3d28 55%, #2b1a10 100%);
     --sy-drawer-bg: rgba(15, 14, 17, 0.84);
     --sy-drawer-card: rgba(26, 24, 27, 0.72);
+}
+html[data-suiying-skin="night"] body.suiying-active {
     --SmartThemeBodyColor: #ddd5cb;
     --SmartThemeEmColor: #b8aba0;
     --SmartThemeUnderlineColor: #9e3236;
     --SmartThemeQuoteColor: #d69393;
-    --SmartThemeBlurTintColor: rgba(15, 14, 17, 0.86);
+    --SmartThemeBlurTintColor: rgba(15, 14, 17, 0.90);
     --SmartThemeChatTintColor: transparent;
     --SmartThemeUserMesBlurTintColor: #1b191b;
     --SmartThemeBotMesBlurTintColor: #141315;
@@ -62,11 +64,17 @@
     --SmartThemeBorderColor: #362e2c;
     --black30a: rgba(12, 11, 13, 0.45);
     --black50a: rgba(12, 11, 13, 0.65);
+    --black70a: rgba(12, 11, 13, 0.82);
     --white20a: rgba(221, 213, 203, 0.08);
     --white30a: rgba(221, 213, 203, 0.14);
+    --white50a: rgba(221, 213, 203, 0.24);
+    --grey70: #a0968e;
+    --grey50: #847b74;
+    --grey30: #564f4b;
+    --grey10: #262223;
 }
 
-/* 皮肤 2：素宣刃影 (日间冷白 · 直接接管酒馆底层 SmartTheme UI 变量) */
+/* 皮肤 2：素宣刃影 (日间冷白) */
 :root[data-suiying-skin="ivory"] {
     color-scheme: light;
     --sy-page-bg: #eae6de;
@@ -97,23 +105,31 @@
     --sy-roller-cap: linear-gradient(180deg, #d8c7ab 0%, #9b8262 55%, #5c4936 100%);
     --sy-drawer-bg: rgba(244, 242, 236, 0.88);
     --sy-drawer-card: rgba(236, 232, 223, 0.72);
+}
+html[data-suiying-skin="ivory"] body.suiying-active {
     --SmartThemeBodyColor: #221d1b;
     --SmartThemeEmColor: #655b55;
     --SmartThemeUnderlineColor: #8c2b2d;
     --SmartThemeQuoteColor: #7c2323;
-    --SmartThemeBlurTintColor: rgba(244, 242, 236, 0.90);
+    --SmartThemeBlurTintColor: rgba(244, 242, 236, 0.92);
     --SmartThemeChatTintColor: transparent;
     --SmartThemeUserMesBlurTintColor: #ece8df;
     --SmartThemeBotMesBlurTintColor: #f4f2ec;
-    --SmartThemeShadowColor: rgba(78, 58, 44, 0.2);
+    --SmartThemeShadowColor: rgba(78, 58, 44, 0.20);
     --SmartThemeBorderColor: #d6cfc4;
     --black30a: rgba(34, 29, 27, 0.06);
     --black50a: rgba(34, 29, 27, 0.12);
+    --black70a: rgba(34, 29, 27, 0.20);
     --white20a: rgba(255, 255, 255, 0.35);
-    --white30a: rgba(255, 255, 255, 0.5);
+    --white30a: rgba(255, 255, 255, 0.50);
+    --white50a: rgba(255, 255, 255, 0.68);
+    --grey70: #655b55;
+    --grey50: #8a7f77;
+    --grey30: #b8afa4;
+    --grey10: #e8e3d9;
 }
 
-/* 皮肤 3：青玉烟雨 (日间宋瓷青釉 · 直接接管酒馆底层 SmartTheme UI 变量) */
+/* 皮肤 3：青玉烟雨 (日间宋瓷青釉) */
 :root[data-suiying-skin="jade"] {
     color-scheme: light;
     --sy-page-bg: #dce5de;
@@ -144,11 +160,13 @@
     --sy-roller-cap: linear-gradient(180deg, #cad9ce 0%, #86a38f 55%, #466151 100%);
     --sy-drawer-bg: rgba(230, 236, 231, 0.88);
     --sy-drawer-card: rgba(220, 229, 222, 0.72);
+}
+html[data-suiying-skin="jade"] body.suiying-active {
     --SmartThemeBodyColor: #232b25;
     --SmartThemeEmColor: #536458;
     --SmartThemeUnderlineColor: #4c6f59;
     --SmartThemeQuoteColor: #7c3535;
-    --SmartThemeBlurTintColor: rgba(230, 236, 231, 0.90);
+    --SmartThemeBlurTintColor: rgba(230, 236, 231, 0.92);
     --SmartThemeChatTintColor: transparent;
     --SmartThemeUserMesBlurTintColor: #dce5de;
     --SmartThemeBotMesBlurTintColor: #e6ece7;
@@ -156,8 +174,14 @@
     --SmartThemeBorderColor: #bfd0c3;
     --black30a: rgba(35, 43, 37, 0.06);
     --black50a: rgba(35, 43, 37, 0.12);
+    --black70a: rgba(35, 43, 37, 0.20);
     --white20a: rgba(244, 248, 245, 0.35);
-    --white30a: rgba(244, 248, 245, 0.5);
+    --white30a: rgba(244, 248, 245, 0.50);
+    --white50a: rgba(244, 248, 245, 0.68);
+    --grey70: #536458;
+    --grey50: #6f8274;
+    --grey30: #9eb3a4;
+    --grey10: #d7e2da;
 }
 
 /* 题跋字素切换：均走 assets.js 抠透明底后的 CSS 变量，杜绝白底 */
@@ -561,6 +585,8 @@ body.suiying-active.bubblechat .mes[is_user="true"] .mes_text {
     padding: 14px 0 0 0 !important;
     margin: 0 !important;
     text-align: justify !important;
+    text-align-last: left !important;
+    text-justify: inter-ideograph !important;
 }
 body.suiying-active .mes[is_user="true"] .mes_text p:first-child {
     margin-top: 0 !important;
@@ -645,14 +671,21 @@ body.suiying-active .mes .extraMesButtons .mes_button:hover {
 body.suiying-active .mes_text {
     font-family: var(--sy-font-song) !important;
     text-align: justify !important;
+    text-align-last: left !important;
+    text-justify: inter-ideograph !important;
     line-height: 1.88 !important;
     letter-spacing: 0.35px !important;
     color: var(--sy-ink-main) !important;
     max-width: 100% !important;
-    word-break: break-word !important;
-    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
     margin: 0 !important;
     padding: 0 !important;
+}
+body.suiying-active.suiying-align-left .mes_text,
+body.suiying-active.suiying-align-left .mes[is_user="true"] .mes_text,
+body.suiying-active.suiying-align-left.bubblechat .mes[is_user="true"] .mes_text {
+    text-align: left !important;
 }
 body.suiying-active .mes_text pre {
     max-width: 100% !important;
@@ -667,6 +700,8 @@ body.suiying-active .mes_text table {
 }
 body.suiying-active .mes_text p:not(:last-child) { margin-bottom: 1.25em !important; }
 html body.suiying-active #chat .mes_text q {
+    display: inline !important;
+    white-space: normal !important;
     background: transparent !important;
     background-image: none !important;
     color: var(--sy-quote-color) !important;
@@ -1887,14 +1922,14 @@ body.suiying-active #dialogue_popup select {
     font-family: var(--sy-font-song) !important;
     box-shadow: none !important;
 }
-body.suiying-active input::placeholder,
-body.suiying-active textarea::placeholder {
+body.suiying-active :is(.drawer-content, .popup, #send_form, #suiying-baixiao-overlay) input::placeholder,
+body.suiying-active :is(.drawer-content, .popup, #send_form, #suiying-baixiao-overlay) textarea::placeholder {
     color: var(--sy-ink-muted) !important;
     opacity: 0.8 !important;
 }
-body.suiying-active input[type="checkbox"],
-body.suiying-active input[type="radio"],
-body.suiying-active input[type="range"] {
+body.suiying-active :is(.drawer-content, .popup, #send_form, #suiying-baixiao-overlay) input[type="checkbox"],
+body.suiying-active :is(.drawer-content, .popup, #send_form, #suiying-baixiao-overlay) input[type="radio"],
+body.suiying-active :is(.drawer-content, .popup, #send_form, #suiying-baixiao-overlay) input[type="range"] {
     accent-color: var(--sy-accent) !important;
 }
 
@@ -1932,21 +1967,16 @@ body.suiying-active .popup .menu_button:hover {
     background: var(--sy-accent-soft) !important;
 }
 
-/* 全局保护 Font Awesome 图标字体，确保人设/正则/预设/弹窗内所有图标按键完整清晰 */
-body.suiying-active .fa,
-body.suiying-active .fas,
-body.suiying-active .fa-solid,
-body.suiying-active .fa-classic {
+/* 仅在酒馆原生抽屉/弹窗/聊天区内保护 Font Awesome 字体，豁免龙血玄黄数据库等独立全屏插件 */
+body.suiying-active :is(.drawer-content, .popup, #chat, #send_form, #top-settings-holder) :is(.fa, .fas, .fa-solid, .fa-classic) {
     font-family: "Font Awesome 6 Free", "Font Awesome 5 Free", "FontAwesome", var(--sy-font-song) !important;
     font-weight: 900 !important;
 }
-body.suiying-active .far,
-body.suiying-active .fa-regular {
+body.suiying-active :is(.drawer-content, .popup, #chat, #send_form, #top-settings-holder) :is(.far, .fa-regular) {
     font-family: "Font Awesome 6 Free", "Font Awesome 5 Free", "FontAwesome", var(--sy-font-song) !important;
     font-weight: 400 !important;
 }
-body.suiying-active .fab,
-body.suiying-active .fa-brands {
+body.suiying-active :is(.drawer-content, .popup, #chat, #send_form, #top-settings-holder) :is(.fab, .fa-brands) {
     font-family: "Font Awesome 6 Brands", "Font Awesome 5 Brands", var(--sy-font-song) !important;
     font-weight: 400 !important;
 }
@@ -2396,6 +2426,7 @@ body.suiying-active #qr--bar .qr--button:hover {
     body.suiying-active .mes[is_user="true"] .avatar { width: 42px !important; height: 42px !important; }
     body.suiying-active .mes[is_user="true"] .ch_name { min-height: 42px !important; padding-left: 54px !important; }
     body.suiying-active #chat { overflow-x: hidden !important; }
+    body.suiying-active .mes_text { line-break: loose !important; text-align-last: left !important; }
     html body.suiying-active #chat .mes:not([is_user="true"]) .avatar { width: 120px !important; height: 120px !important; top: 30px !important; right: 28px !important; }
     body.suiying-active .mes:not([is_user="true"]) .avatar::before { top: -28px; left: -38px; width: 72px; height: 158px; }
     body.suiying-active .mes:not([is_user="true"]) .avatar::after { right: -26px; bottom: -38px; width: 68px; height: 96px; }
@@ -2410,7 +2441,7 @@ body.suiying-active #qr--bar .qr--button:hover {
     body.suiying-active .mes:not([is_user="true"]) .avatar::after { right: -22px; bottom: -36px; width: 64px; height: 90px; }
 }
 
-/* ---------- 11. 三套皮肤统一透明轨道滚动条（彻底消除桌面黑边与手机/TT 白条） ---------- */
+/* ---------- 11. 三套皮肤统一透明轨道滚动条（限定酒馆容器，豁免第三方全屏插件与关停状态） ---------- */
 
 /* 仅 Firefox 使用标准滚动条属性，避免 Chromium 121+ / Android WebView 覆盖 ::-webkit-scrollbar 画出白色原生轨道 */
 @supports (-moz-appearance: none) {
@@ -2424,35 +2455,49 @@ body.suiying-active #qr--bar .qr--button:hover {
         scrollbar-color: var(--sy-frame-line) transparent;
     }
 }
-body.suiying-active ::-webkit-scrollbar,
 body.suiying-active #sheld::-webkit-scrollbar,
-body.suiying-active #chat::-webkit-scrollbar {
+body.suiying-active #chat::-webkit-scrollbar,
+body.suiying-active .drawer-content::-webkit-scrollbar,
+body.suiying-active .popup::-webkit-scrollbar,
+body.suiying-active .sy-bx-body::-webkit-scrollbar,
+body.suiying-active #options::-webkit-scrollbar,
+body.suiying-active #extensionsMenu::-webkit-scrollbar {
     width: 5px !important;
     height: 5px !important;
     background: transparent !important;
 }
-body.suiying-active ::-webkit-scrollbar-track,
 body.suiying-active #sheld::-webkit-scrollbar-track,
 body.suiying-active #chat::-webkit-scrollbar-track,
-body.suiying-active ::-webkit-scrollbar-corner {
+body.suiying-active .drawer-content::-webkit-scrollbar-track,
+body.suiying-active .popup::-webkit-scrollbar-track,
+body.suiying-active .sy-bx-body::-webkit-scrollbar-track,
+body.suiying-active #options::-webkit-scrollbar-track,
+body.suiying-active #extensionsMenu::-webkit-scrollbar-track,
+body.suiying-active #sheld::-webkit-scrollbar-corner,
+body.suiying-active #chat::-webkit-scrollbar-corner {
     background: transparent !important;
     background-color: transparent !important;
     border: none !important;
     box-shadow: none !important;
 }
-body.suiying-active ::-webkit-scrollbar-thumb,
 body.suiying-active #sheld::-webkit-scrollbar-thumb,
-body.suiying-active #chat::-webkit-scrollbar-thumb {
+body.suiying-active #chat::-webkit-scrollbar-thumb,
+body.suiying-active .drawer-content::-webkit-scrollbar-thumb,
+body.suiying-active .popup::-webkit-scrollbar-thumb,
+body.suiying-active .sy-bx-body::-webkit-scrollbar-thumb,
+body.suiying-active #options::-webkit-scrollbar-thumb,
+body.suiying-active #extensionsMenu::-webkit-scrollbar-thumb {
     background: var(--sy-frame-line) !important;
     border-radius: 0 !important;
 }
-body.suiying-active ::-webkit-scrollbar-thumb:hover {
+body.suiying-active #sheld::-webkit-scrollbar-thumb:hover,
+body.suiying-active #chat::-webkit-scrollbar-thumb:hover {
     background: var(--sy-accent) !important;
 }
 
-/* 手机端 / 触屏端完全隐藏滚动条，彻底消灭右侧白边 */
+/* 手机端 / 触屏端完全隐藏滚动条，彻底消灭右侧白边（仅插件激活时生效） */
 @media (hover: none), (pointer: coarse), (max-width: 768px) {
-    html,
+    html[data-suiying-skin],
     body.suiying-active,
     body.suiying-active #sheld,
     body.suiying-active #chat,
@@ -2462,11 +2507,13 @@ body.suiying-active ::-webkit-scrollbar-thumb:hover {
         scrollbar-width: none !important;
         -ms-overflow-style: none !important;
     }
-    html::-webkit-scrollbar,
+    html[data-suiying-skin]::-webkit-scrollbar,
     body.suiying-active::-webkit-scrollbar,
-    body.suiying-active ::-webkit-scrollbar,
     body.suiying-active #sheld::-webkit-scrollbar,
-    body.suiying-active #chat::-webkit-scrollbar {
+    body.suiying-active #chat::-webkit-scrollbar,
+    body.suiying-active .drawer-content::-webkit-scrollbar,
+    body.suiying-active .popup::-webkit-scrollbar,
+    body.suiying-active .sy-bx-body::-webkit-scrollbar {
         display: none !important;
         width: 0 !important;
         height: 0 !important;
@@ -2490,11 +2537,33 @@ body.suiying-active.suiying-is-tt .sy-bx-body {
     -ms-overflow-style: none !important;
 }
 body.suiying-active.suiying-is-tt::-webkit-scrollbar,
-body.suiying-active.suiying-is-tt ::-webkit-scrollbar,
 body.suiying-active.suiying-is-tt #sheld::-webkit-scrollbar,
-body.suiying-active.suiying-is-tt #chat::-webkit-scrollbar {
+body.suiying-active.suiying-is-tt #chat::-webkit-scrollbar,
+body.suiying-active.suiying-is-tt .drawer-content::-webkit-scrollbar,
+body.suiying-active.suiying-is-tt .popup::-webkit-scrollbar,
+body.suiying-active.suiying-is-tt .sy-bx-body::-webkit-scrollbar {
     display: none !important;
     width: 0 !important;
     height: 0 !important;
     background: transparent !important;
+}
+
+/* ---------- 13. 第三方全屏弹窗无冲突避让适配（含龙血玄黄数据库 #acu-app-v2 / .acu-window） ---------- */
+
+body.suiying-active.suiying-third-party-modal-open #suiying-float-bar,
+body.suiying-active.suiying-third-party-modal-open #suiying-weather-canvas {
+    display: none !important;
+    pointer-events: none !important;
+}
+body.suiying-active.suiying-third-party-modal-open #top-bar,
+body.suiying-active.suiying-third-party-modal-open #top-settings-holder {
+    pointer-events: none !important;
+    z-index: 100 !important;
+}
+body.suiying-active #acu-app-v2 .acu-v2-app__close,
+body.suiying-active #acu-app-v2 .acu-visualizer-surface__close,
+body.suiying-active .acu-window .acu-window-btn.close {
+    pointer-events: auto !important;
+    visibility: visible !important;
+    opacity: 1 !important;
 }

@@ -1,8 +1,7 @@
 /**
  * 浏览器端免依赖素材处理模块 (src/assets.js)
- * 自动将 assets/ 下的白底素材（遮罩、唯此间江湖年少、偏爱纵横天下、爱恨嗔痴、
- * 碎于雾中、两套水墨双鹤画框、6 枚顶栏水墨图标）通过离屏 Canvas 毫秒级精准抠透明底
- * 并注入 CSS 变量，零 Python/图床依赖。
+ * 自动将 assets/ 下的白底素材通过离屏 Canvas 精准抠透明底，
+ * 使用 Blob ObjectURL 替代超大 Base64，支持按需抠图与停用卸载零残留。
  */
 
 const BASE_URL = new URL('../assets/', import.meta.url).href;
@@ -16,7 +15,23 @@ function loadImage(url) {
     });
 }
 
-function processToDataURL(img, sx, sy, sw, sh, mode = 'ink') {
+function canvasToAssetUrl(canvas) {
+    return new Promise((resolve) => {
+        if (typeof canvas.toBlob === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+            canvas.toBlob((blob) => {
+                if (blob) {
+                    resolve(URL.createObjectURL(blob));
+                } else {
+                    resolve(canvas.toDataURL('image/png'));
+                }
+            }, 'image/png');
+        } else {
+            resolve(canvas.toDataURL('image/png'));
+        }
+    });
+}
+
+async function processToAssetUrl(img, sx, sy, sw, sh, mode = 'ink') {
     const canvas = document.createElement('canvas');
     canvas.width = sw;
     canvas.height = sh;
@@ -106,49 +121,95 @@ function processToDataURL(img, sx, sy, sw, sh, mode = 'ink') {
     }
 
     ctx.putImageData(imageData, 0, 0);
-    return canvas.toDataURL('image/png');
+    return canvasToAssetUrl(canvas);
 }
 
-const processedVars = new Set();
+// 缓存已生成的 Blob URL（cssVar -> url），停用后可无损移除内联属性，重启用时 0ms 复用
+const cachedUrls = new Map();
+const inflightMap = new Map();
+
+function applyCachedVar(cssVar, url) {
+    document.documentElement.style.setProperty(cssVar, `url("${url}")`);
+}
 
 async function processSingleAsset(filename, cssVar, mode = 'ink') {
-    if (processedVars.has(cssVar)) return true;
-    try {
-        const img = await loadImage(`${BASE_URL}${filename}`);
-        const url = processToDataURL(img, 0, 0, img.naturalWidth, img.naturalHeight, mode);
-        document.documentElement.style.setProperty(cssVar, `url("${url}")`);
-        processedVars.add(cssVar);
+    if (cachedUrls.has(cssVar)) {
+        applyCachedVar(cssVar, cachedUrls.get(cssVar));
         return true;
-    } catch (err) {
-        console.warn(`[碎影江湖] 加载素材失败: ${filename}`, err);
-        return false;
+    }
+    if (inflightMap.has(cssVar)) return inflightMap.get(cssVar);
+
+    const task = (async () => {
+        try {
+            const img = await loadImage(`${BASE_URL}${filename}`);
+            const url = await processToAssetUrl(img, 0, 0, img.naturalWidth, img.naturalHeight, mode);
+            cachedUrls.set(cssVar, url);
+            applyCachedVar(cssVar, url);
+            return true;
+        } catch (err) {
+            console.warn(`[碎影江湖] 加载素材失败: ${filename}`, err);
+            return false;
+        } finally {
+            inflightMap.delete(cssVar);
+        }
+    })();
+
+    inflightMap.set(cssVar, task);
+    return task;
+}
+
+const CALLIGRAPHY_ASSETS = {
+    shaonian: ['calligraphy-shaonian.png', '--sy-calligraphy-shaonian', 'color-ink'],
+    pianai: ['calligraphy-pianai.png', '--sy-calligraphy-pianai', 'color-ink'],
+    suiying: ['raw-calligraphy.jpg', '--sy-calligraphy-suiying', 'ink'],
+};
+
+export async function ensureCalligraphyAsset(cal) {
+    const spec = CALLIGRAPHY_ASSETS[cal];
+    if (!spec) return true;
+    return processSingleAsset(spec[0], spec[1], spec[2]);
+}
+
+export function detachDynamicAssets() {
+    const rootStyle = document.documentElement.style;
+    for (const cssVar of cachedUrls.keys()) {
+        rootStyle.removeProperty(cssVar);
     }
 }
 
 let initialized = false;
 let initPromise = null;
 
-export async function initDynamicAssets() {
-    if (initialized) return;
+export async function initDynamicAssets(activeCalligraphy = 'shaonian') {
+    // 若已处理过，直接秒级恢复所有缓存的 Blob URL 变量，并补齐当前题跋
+    if (initialized) {
+        for (const [cssVar, url] of cachedUrls.entries()) {
+            applyCachedVar(cssVar, url);
+        }
+        await ensureCalligraphyAsset(activeCalligraphy);
+        return;
+    }
     if (initPromise) return initPromise;
-    const root = document.documentElement;
+
+    const yieldToMain = () => new Promise((r) => setTimeout(r, 0));
 
     initPromise = (async () => {
-        // 并行抠图：遮罩、唯此间江湖年少、偏爱纵横天下、碎于雾中、左下角朱砂印与折扇、双鹤画框与亭台暗纹
-        const results = await Promise.all([
-            processSingleAsset('raw-mask.jpg', '--sy-mask-url', 'mask'),
-            processSingleAsset('calligraphy-shaonian.png', '--sy-calligraphy-shaonian', 'color-ink'),
-            processSingleAsset('calligraphy-pianai.png', '--sy-calligraphy-pianai', 'color-ink'),
-            processSingleAsset('raw-calligraphy.jpg', '--sy-calligraphy-suiying', 'ink'),
+        // 第一批：顶栏图标、输入栏朱砂印/折扇与当前题跋（首屏立即可见）
+        const firstBatch = [
             processSingleAsset('icon-btn-seal.jpg', '--sy-btn-options-icon', 'color-ink'),
             processSingleAsset('icon-btn-fan.jpg', '--sy-btn-ext-icon', 'color-ink'),
-            processSingleAsset('raw-frame-crane.jpg', '--sy-frame-crane', 'ink'),
-            processSingleAsset('pavilion-cranes.jpg', '--sy-pavilion-cranes', 'pavilion'),
-        ]);
-        let allOk = results.every(Boolean);
+            ensureCalligraphyAsset(activeCalligraphy),
+            ensureCalligraphyAsset('pianai'),
+        ];
 
         // 6 枚顶栏水墨小图标 (2行 × 3列自动裁切去白底)
-        if (!processedVars.has('--sy-icon-moon')) {
+        const iconsTask = (async () => {
+            if (cachedUrls.has('--sy-icon-moon')) {
+                for (const cssVar of ['--sy-icon-plum', '--sy-icon-bamboo', '--sy-icon-sword', '--sy-icon-maple', '--sy-icon-seal', '--sy-icon-moon']) {
+                    if (cachedUrls.has(cssVar)) applyCachedVar(cssVar, cachedUrls.get(cssVar));
+                }
+                return true;
+            }
             try {
                 const iconImg = await loadImage(`${BASE_URL}raw-icons.jpg`);
                 const cw = Math.floor(iconImg.naturalWidth / 3);
@@ -166,7 +227,7 @@ export async function initDynamicAssets() {
                 ];
 
                 for (const c of cells) {
-                    const url = processToDataURL(
+                    const url = await processToAssetUrl(
                         iconImg,
                         c.col * cw + padX,
                         c.row * ch + padY,
@@ -174,16 +235,27 @@ export async function initDynamicAssets() {
                         ch - padY * 2,
                         'ink'
                     );
-                    root.style.setProperty(c.cssVar, `url("${url}")`);
-                    processedVars.add(c.cssVar);
+                    cachedUrls.set(c.cssVar, url);
+                    applyCachedVar(c.cssVar, url);
                 }
+                return true;
             } catch (err) {
-                allOk = false;
                 console.warn('[碎影江湖] 加载水墨图标组失败', err);
+                return false;
             }
-        }
+        })();
 
-        initialized = allOk;
+        const firstResults = await Promise.all([...firstBatch, iconsTask]);
+
+        // 让出一帧给浏览器完成首屏绘制，再处理装饰性画框与暗纹
+        await yieldToMain();
+        const secondResults = await Promise.all([
+            processSingleAsset('raw-mask.jpg', '--sy-mask-url', 'mask'),
+            processSingleAsset('raw-frame-crane.jpg', '--sy-frame-crane', 'ink'),
+            processSingleAsset('pavilion-cranes.jpg', '--sy-pavilion-cranes', 'pavilion'),
+        ]);
+
+        initialized = firstResults.every(Boolean) && secondResults.every(Boolean);
         initPromise = null;
     })();
 
