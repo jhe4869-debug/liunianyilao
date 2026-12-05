@@ -5,8 +5,8 @@
    ========================================================================== */
 
 :root {
-    --sy-font-song: 'KingHwaOldSong', 'Huiwen-mincho', 'Songti SC', 'STSong', 'SimSun', serif;
-    --sy-font-huiwen: 'Huiwen-mincho', 'KingHwaOldSong', 'Songti SC', serif;
+    --sy-font-song: 'KingHwa_OldSong', 'KingHwaOldSong', 'Huiwen-mincho', 'Songti SC', 'STSong', 'SimSun', serif;
+    --sy-font-huiwen: 'Huiwen-mincho', 'KingHwa_OldSong', 'KingHwaOldSong', 'Songti SC', serif;
     --sy-placeholder-text: "◎ 碎影江湖 · 刃影迷局 ◎";
     --sy-cot-title: "◎ 雾中窥影";
     --sy-avatar-pos: center 32%;

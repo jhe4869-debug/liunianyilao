@@ -128,9 +128,48 @@ let acuShellObs = null;
 let acuObservedRoot = null;
 let acuObservedShell = null;
 
+const FONT_IMPORT_ALLOW_RE = /font|zeoseven|chinese-fonts|woff|ttf|otf|kinghwa|huiwen|lxgw|noto|serif|song|mincho/i;
+
+function extractFontRulesFromCss(cssText) {
+    if (!cssText) return '';
+    const parts = [];
+    const importMatches = cssText.match(/@import\s+(?:url\([^)]*\)|['"][^'"]*['"])[^;]*;/gi) || [];
+    for (const rule of importMatches) {
+        if (FONT_IMPORT_ALLOW_RE.test(rule)) parts.push(rule);
+    }
+    const fontFaceMatches = cssText.match(/@font-face\s*\{[\s\S]*?\}/gi) || [];
+    for (const block of fontFaceMatches) {
+        parts.push(block);
+    }
+    return parts.join('\n');
+}
+
+function syncPreservedCustomFonts(suppress, customStyle) {
+    const preservedId = 'suiying-preserved-fonts';
+    const existing = document.getElementById(preservedId);
+    if (!suppress || !customStyle) {
+        if (existing) existing.remove();
+        return;
+    }
+    const extracted = extractFontRulesFromCss(customStyle.textContent || '');
+    if (!extracted) {
+        if (existing) existing.remove();
+        return;
+    }
+    if (existing) {
+        if (existing.textContent !== extracted) existing.textContent = extracted;
+    } else if (document.head) {
+        const styleEl = document.createElement('style');
+        styleEl.id = preservedId;
+        styleEl.textContent = extracted;
+        document.head.appendChild(styleEl);
+    }
+}
+
 function syncNativeCssOverride(active) {
     const shouldSuppress = Boolean(active && settings.overrideNativeCss);
     const customStyle = document.getElementById('custom-style');
+    syncPreservedCustomFonts(shouldSuppress, customStyle);
     if (customStyle && customStyle.disabled !== shouldSuppress) {
         customStyle.disabled = shouldSuppress;
     }
